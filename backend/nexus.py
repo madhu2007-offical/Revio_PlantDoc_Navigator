@@ -37,6 +37,37 @@ def _env_or(name: str, fallback: str) -> str:
     return value or fallback
 
 
+def _strip_code_fence(content: str) -> str:
+    """Unwrap a leading ```json / ``` fence and matching trailing ```.
+
+    This is a transport-envelope unwrap, not a content repair: the JSON
+    inside is never edited. A malformed body still raises ValueError in
+    json.loads and propagates to NexusSchemaError after the retry policy
+    in _chat_with_schema. We do this only because at least one listed
+    chat model (claude-haiku-5-5) wraps JSON in ```json...``` despite
+    the prompt saying not to, and we would rather the production path
+    tolerate that than silently retry when the content is actually fine."""
+    s = content.strip()
+    if not s.startswith("```"):
+        return content
+    s = s[3:]
+    newline = s.find("\n")
+    if newline == -1:
+        # Single-line fence like ```{"x":1}```
+        if s.endswith("```"):
+            s = s[:-3]
+        return s.strip()
+    first_line = s[:newline].strip()
+    # Drop the first line when it is empty or a bare language label like
+    # "json" — i.e. anything that is not the start of the JSON payload.
+    if not first_line.startswith(("{", "[")):
+        s = s[newline + 1:]
+    s = s.rstrip()
+    if s.endswith("```"):
+        s = s[:-3].rstrip()
+    return s.strip()
+
+
 class NexusError(Exception):
     """Base class for all Nexus-layer failures."""
 
@@ -246,7 +277,8 @@ class NexusClient:
             try:
                 body = resp.json()
                 content = body["choices"][0]["message"]["content"]
-                parsed = json.loads(content)
+                unwrapped = _strip_code_fence(content)
+                parsed = json.loads(unwrapped)
                 return schema.model_validate(parsed)
             except (ValueError, KeyError, ValidationError) as e:
                 last_err = e

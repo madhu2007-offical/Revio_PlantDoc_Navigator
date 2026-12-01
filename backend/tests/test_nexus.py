@@ -307,6 +307,61 @@ def test_env_override_picks_different_default_model(conn, monkeypatch):
     assert row["model"] == "gpt-5-nano"
 
 
+# ---------- fence-stripping ------------------------------------------------
+
+
+def test_fenced_valid_response_parses(conn):
+    """The transport-envelope ```json fence must not cause a retry when the
+    JSON inside is actually valid."""
+    fenced = "```json\n" + json.dumps({"model": "AX-200", "serial": "SN-1", "year": 2022, "confidence": 0.9}) + "\n```"
+    calls = 0
+
+    def handler(req: Request) -> Response:
+        nonlocal calls
+        calls += 1
+        return Response(200, json=_chat_body(fenced))
+
+    client = _make_client(conn, handler)
+    result = client.extract_nameplate(b"x")
+    assert result.model == "AX-200"
+    assert result.year == 2022
+    # Fence-stripping is transport-level; no retry should have fired.
+    assert calls == 1
+    assert len(_ai_rows(conn)) == 1
+
+
+def test_fenced_malformed_response_still_raises(conn):
+    """Fence-stripping unwraps the envelope but never edits the content.
+    Malformed JSON inside the fence still raises after one retry."""
+    fenced_bad = "```json\n{not valid json inside the fence}\n```"
+    calls = 0
+
+    def handler(req: Request) -> Response:
+        nonlocal calls
+        calls += 1
+        return Response(200, json=_chat_body(fenced_bad))
+
+    client = _make_client(conn, handler)
+    with pytest.raises(nexus.NexusSchemaError):
+        client.extract_nameplate(b"x")
+    assert calls == 2
+    assert len(_ai_rows(conn)) == 2
+
+
+def test_strip_code_fence_unit():
+    """The unwrapper by itself: does what it says, never repairs content."""
+    # Fenced with language label and newlines.
+    assert nexus._strip_code_fence('```json\n{"a": 1}\n```') == '{"a": 1}'
+    # Fenced without language label.
+    assert nexus._strip_code_fence('```\n{"a": 1}\n```') == '{"a": 1}'
+    # Single-line fence.
+    assert nexus._strip_code_fence('```{"a": 1}```') == '{"a": 1}'
+    # No fence at all is passed through unchanged.
+    assert nexus._strip_code_fence('{"a": 1}') == '{"a": 1}'
+    # Content that looks fenced but isn't JSON is NOT repaired, just unwrapped.
+    assert nexus._strip_code_fence("```json\nnot json\n```") == "not json"
+
+
 def test_explicit_model_arg_overrides_instance_default(conn):
     seen: list[str] = []
 

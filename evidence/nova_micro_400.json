@@ -1,0 +1,1 @@
+{"error":{"message":"litellm.BadRequestError: BedrockException - {\"message\":\"This model doesn't support the image content block that you provided. Update the content block and try again.\"}. Received Model Group=nova-micro\nAvailable Model Group Fallbacks=None","type":"invalid_request_error","param":null,"code":"400"}}

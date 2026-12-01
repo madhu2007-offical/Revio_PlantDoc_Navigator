@@ -17,8 +17,12 @@ Extract exactly four fields from what is legibly printed on the nameplate:
   - year: the build year as a four-digit integer.
   - confidence: a float in [0, 1] estimating overall legibility.
 
-Reply with a single JSON object with exactly those four keys and no others. \
-Do not include prose, markdown, or code fences.
+Reply with a single bare JSON object with exactly those four keys and no \
+others. The response MUST begin with the character { and end with the \
+character }. Do not wrap the response in triple backticks. Do not emit a \
+```json fence or any other markdown fence. Do not emit prose, commentary, \
+or a leading language label. The parser downstream rejects anything that \
+is not a bare JSON object.
 
 If a field is unreadable, smudged, or absent, set it to null; do not guess \
 and do not hallucinate a plausible value. A null year is preferable to a \
