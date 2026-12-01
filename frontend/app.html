@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>PlantDoc Navigator · App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="app">
+<header class="app-header">
+  <a class="brand" href="/">
+    <!-- SVG slot: drop a logo.svg here to replace the raster. -->
+    <img class="brand__logo" src="/logo.jpg" alt="" width="36" height="36">
+    <span class="brand__wordmark">
+      <span class="brand__kicker">REVIO</span>
+      <span class="brand__name">PlantDoc Navigator</span>
+    </span>
+  </a>
+  <button id="nav-supervisor" class="link-button">Supervisor</button>
+</header>
+<div class="hazard" role="presentation"></div>
+
+<main>
+
+  <!-- 1. Nameplate capture -->
+  <section id="screen-nameplate" class="screen active">
+    <h2>1 — Nameplate photo</h2>
+    <p class="hint">Take a photo of the machine's nameplate, or pick one from your library.</p>
+    <label class="file-dropzone" for="nameplate-file">
+      <span>Tap to take a nameplate photo</span>
+      <input id="nameplate-file" type="file" accept="image/*" capture="environment">
+    </label>
+    <p class="status" data-kind="info"></p>
+  </section>
+
+  <!-- 2. Confirm and correct -->
+  <section id="screen-confirm" class="screen">
+    <h2>2 — Confirm the nameplate</h2>
+    <p class="hint">The vision model is advisory. Correct any field before submitting; nothing is matched until you do.</p>
+    <form id="confirm-form">
+      <label for="confirm-model">Model</label>
+      <input id="confirm-model" type="text" required>
+
+      <label for="confirm-serial">Serial</label>
+      <input id="confirm-serial" type="text">
+
+      <label for="confirm-year">Build year</label>
+      <input id="confirm-year" type="number" min="1900" max="2099" required>
+
+      <p class="confidence">Vision confidence: <span id="confirm-confidence">—</span></p>
+
+      <button type="submit" class="primary">Confirm and match revision</button>
+    </form>
+    <p class="status" data-kind="info"></p>
+    <p id="confirm-matched" class="matched"></p>
+  </section>
+
+  <!-- 3. Fault description -->
+  <section id="screen-fault" class="screen">
+    <h2>3 — Describe the fault</h2>
+    <p class="hint" id="fault-revision"></p>
+
+    <div class="card">
+      <h3>Record spoken fault</h3>
+      <button id="fault-record" class="record" data-state="idle">Record fault</button>
+      <p class="hint" id="fault-record-hint">Tap to start, tap again to stop.</p>
+    </div>
+
+    <div class="card">
+      <h3>Or type the fault</h3>
+      <p class="hint">Always available, not a fallback behind a mic failure.</p>
+      <textarea id="fault-text" rows="3" placeholder="e.g. unit is leaking oil from the bottom of the receiver"></textarea>
+      <button id="fault-text-submit" class="primary">Submit text fault</button>
+    </div>
+
+    <p class="status" data-kind="info"></p>
+    <p id="fault-transcript" class="transcript"></p>
+  </section>
+
+  <!-- 4. Gate -->
+  <section id="screen-gate" class="screen">
+    <h2 id="gate-name">Safety gate</h2>
+    <p class="hint">
+      <span id="gate-revision"></span> ·
+      <span id="gate-page"></span>
+    </p>
+    <blockquote class="manual-quote" id="gate-text"></blockquote>
+    <p class="hint">Reading complete? Confirm to continue. Later steps are not released until this gate is confirmed.</p>
+    <button id="gate-confirm" class="primary">I have completed this step</button>
+    <p class="status" data-kind="info"></p>
+  </section>
+
+  <!-- 5. Steps -->
+  <section id="screen-steps" class="screen">
+    <h2>Checklist</h2>
+    <p class="hint">
+      <span id="steps-revision"></span> ·
+      <span id="steps-progress">—</span>
+    </p>
+    <ol id="steps-list" class="steps"></ol>
+    <button id="step-confirm" class="primary">Mark current step done</button>
+    <button id="step-mismatch" class="danger">Machine does not match manual</button>
+    <p class="status" data-kind="info"></p>
+  </section>
+
+  <!-- Paused -->
+  <section id="screen-paused" class="screen">
+    <h2>Paused — machine does not match manual</h2>
+    <p class="hint">Reason recorded: <span id="paused-reason"></span></p>
+    <p class="hint">A supervisor will review before this job resumes.</p>
+    <button id="nav-home-from-paused" class="primary">Start a new job</button>
+  </section>
+
+  <!-- Done -->
+  <section id="screen-done" class="screen">
+    <h2>Checklist complete</h2>
+    <p class="hint">All steps confirmed and all gates recorded.</p>
+    <button id="nav-home-from-done" class="primary">Start a new job</button>
+  </section>
+
+  <!-- Supervisor -->
+  <section id="screen-supervisor" class="screen">
+    <h2>Supervisor view</h2>
+    <p class="hint">All jobs with revision used, gates confirmed, and escalations.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Job</th>
+            <th>Model</th>
+            <th>Year</th>
+            <th>Revision</th>
+            <th>State</th>
+            <th>Status</th>
+            <th>Gates</th>
+            <th>Escalations</th>
+          </tr>
+        </thead>
+        <tbody id="supervisor-tbody"></tbody>
+      </table>
+    </div>
+    <button id="nav-back-from-supervisor" class="primary">Back</button>
+  </section>
+
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

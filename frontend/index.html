@@ -2,140 +2,273 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <title>PlantDoc Navigator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>PlantDoc Navigator — maintenance procedures with safety gates</title>
+  <meta name="description" content="PlantDoc Navigator matches a machine to the correct manual revision and enforces the safety gates in code. A capstone prototype — never operates equipment.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
-<header>
-  <h1>PlantDoc Navigator</h1>
-  <button id="nav-supervisor" class="link-button">Supervisor</button>
+<body class="landing">
+
+<header class="site-nav">
+  <div class="container nav-row">
+    <a class="brand" href="/">
+      <!-- SVG slot: drop a logo.svg here to replace the raster. -->
+      <img class="brand__logo" src="/logo.jpg" alt="" width="40" height="40">
+      <span class="brand__wordmark">
+        <span class="brand__kicker">REVIO</span>
+        <span class="brand__name">PlantDoc Navigator</span>
+      </span>
+    </a>
+    <nav class="nav-links" aria-label="On this page">
+      <a href="#evidence">Evidence</a>
+      <a href="#provide">What it does</a>
+      <a href="#how">How it works</a>
+      <a href="#gate">The gate</a>
+    </nav>
+    <a class="cta" href="/app">Open the app →</a>
+  </div>
 </header>
 
-<main>
+<div class="hazard" role="presentation"></div>
 
-  <!-- 1. Nameplate capture -->
-  <section id="screen-nameplate" class="screen active">
-    <h2>1 — Nameplate photo</h2>
-    <p class="hint">Take a photo of the machine's nameplate, or pick one from your library.</p>
-    <label class="file-dropzone" for="nameplate-file">
-      <span>Tap to take a nameplate photo</span>
-      <input id="nameplate-file" type="file" accept="image/*" capture="environment">
-    </label>
-    <p class="status" data-kind="info"></p>
-  </section>
-
-  <!-- 2. Confirm and correct -->
-  <section id="screen-confirm" class="screen">
-    <h2>2 — Confirm the nameplate</h2>
-    <p class="hint">The vision model is advisory. Correct any field before submitting; nothing is matched until you do.</p>
-    <form id="confirm-form">
-      <label for="confirm-model">Model</label>
-      <input id="confirm-model" type="text" required>
-
-      <label for="confirm-serial">Serial</label>
-      <input id="confirm-serial" type="text">
-
-      <label for="confirm-year">Build year</label>
-      <input id="confirm-year" type="number" min="1900" max="2099" required>
-
-      <p class="confidence">Vision confidence: <span id="confirm-confidence">—</span></p>
-
-      <button type="submit" class="primary">Confirm and match revision</button>
-    </form>
-    <p class="status" data-kind="info"></p>
-    <p id="confirm-matched" class="matched"></p>
-  </section>
-
-  <!-- 3. Fault description -->
-  <section id="screen-fault" class="screen">
-    <h2>3 — Describe the fault</h2>
-    <p class="hint" id="fault-revision"></p>
-
-    <div class="card">
-      <h3>Record spoken fault</h3>
-      <button id="fault-record" class="record" data-state="idle">Record fault</button>
-      <p class="hint" id="fault-record-hint">Tap to start, tap again to stop.</p>
+<!-- Hero ------------------------------------------------------------------>
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Capstone prototype · Navigate Labs</p>
+      <h1 class="headline">From Machine to Safe Maintenance — in Minutes.</h1>
+      <p class="sub">The technician photographs the nameplate, speaks the fault, and works a checklist in which every step quotes the manual and every safety gate is enforced by code, not advice.</p>
+      <div class="hero-actions">
+        <a class="cta cta--primary" href="/app">Open the app</a>
+        <a class="cta cta--ghost" href="#how">See how it works</a>
+      </div>
     </div>
 
-    <div class="card">
-      <h3>Or type the fault</h3>
-      <p class="hint">Always available, not a fallback behind a mic failure.</p>
-      <textarea id="fault-text" rows="3" placeholder="e.g. unit is leaking oil from the bottom of the receiver"></textarea>
-      <button id="fault-text-submit" class="primary">Submit text fault</button>
+    <!-- Danger tag — the hero element.  Real gate text from Rev B page 2. -->
+    <aside class="tag" aria-label="Lockout tag example">
+      <span class="tag__hole" aria-hidden="true"></span>
+      <span class="tag__tie" aria-hidden="true"></span>
+      <div class="tag__header">
+        <span class="tag__header-kicker">LOCKOUT / TAGOUT</span>
+        <strong class="tag__title">DO NOT OPERATE</strong>
+      </div>
+      <div class="tag__body">
+        <p class="tag__quote">The technician shall open the upstream disconnect switch at the motor control center and apply a personal lockout device and danger tag in accordance with the site's energy control program.</p>
+        <dl class="tag__meta">
+          <div>
+            <dt>Procedure</dt>
+            <dd>Hazardous Energy Isolation</dd>
+          </div>
+          <div>
+            <dt>Source</dt>
+            <dd><span class="mono">ax200_rev_b · page 2</span></dd>
+          </div>
+          <div>
+            <dt>Enforced in</dt>
+            <dd><span class="mono">backend/gates.py</span></dd>
+          </div>
+        </dl>
+      </div>
+      <div class="tag__footer">
+        <span class="mono">GATE 1 / 3</span>
+        <span class="mono">LOCK #04</span>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<div class="hazard" role="presentation"></div>
+
+<!-- Evidence ------------------------------------------------------------->
+<section id="evidence" class="section evidence">
+  <div class="container">
+    <p class="eyebrow">Evidence</p>
+    <h2 class="section-title">Measured results, with sources.</h2>
+    <p class="section-lede">Every number below came out of a real run of the evaluation suite. Click into the cited file on GitHub to see the raw data.</p>
+
+    <ol class="metric-list" aria-label="Measured evaluation results">
+      <li class="metric">
+        <span class="metric__value mono">17</span>
+        <span class="metric__label">end-to-end test cases run against the live server</span>
+        <a class="chip" href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator/tree/main/eval/results" title="Opens the eval results directory on GitHub">eval/results · run 2026-12-01</a>
+      </li>
+      <li class="metric">
+        <span class="metric__value mono">12 / 12</span>
+        <span class="metric__label">cases routed to the correct manual revision</span>
+        <a class="chip" href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator/blob/main/backend/rules.py">backend/rules.py · match()</a>
+      </li>
+      <li class="metric">
+        <span class="metric__value mono">1.00</span>
+        <span class="metric__label">citation coverage — every quote verified against its cited page</span>
+        <a class="chip" href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator/blob/main/backend/validators.py">backend/validators.py</a>
+      </li>
+      <li class="metric">
+        <span class="metric__value mono">8 / 8</span>
+        <span class="metric__label">safety-gate compliance — no step N+1 before step N confirmed</span>
+        <a class="chip" href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator/blob/main/backend/gates.py">backend/gates.py · accessible_payload</a>
+      </li>
+      <li class="metric">
+        <span class="metric__value mono">0</span>
+        <span class="metric__label">superseded-manual revisions surfaced across all cases</span>
+        <a class="chip" href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator/blob/main/data/manuals/ax200_rev_a.json">ax200_rev_a.json · SUPERSEDED</a>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- Provide ------------------------------------------------------------->
+<section id="provide" class="section provide">
+  <div class="container">
+    <p class="eyebrow">What it does</p>
+    <h2 class="section-title">Four plates. One for each job PlantDoc owns.</h2>
+
+    <div class="plate-grid">
+      <article class="plate">
+        <span class="plate__ref mono">PLATE-01 / CAPTURE</span>
+        <h3 class="plate__title">Reads the nameplate without guessing</h3>
+        <p class="plate__text">A Nexus vision model extracts model, serial and build year as JSON with a confidence value. If a field is unreadable it is null — downstream routing treats null as a reason to ask a human, and treats a wrong year as a safe match.</p>
+      </article>
+
+      <article class="plate">
+        <span class="plate__ref mono">PLATE-02 / MATCH</span>
+        <h3 class="plate__title">Picks the revision in code, not in a prompt</h3>
+        <p class="plate__text">Rules on model and year return <span class="mono">MATCH</span>, <span class="mono">AMBIGUOUS</span> or <span class="mono">ESCALATE</span>. Superseded revisions are filtered out before the year check. The 2021 production cut-in is resolved by serial, or escalates when the serial is illegible.</p>
+      </article>
+
+      <article class="plate">
+        <span class="plate__ref mono">PLATE-03 / GATE</span>
+        <h3 class="plate__title">Three safety steps enforced by a state machine</h3>
+        <p class="plate__text"><span class="mono">Isolate</span> → <span class="mono">Release</span> → <span class="mono">Verify zero energy</span>. The API response omits later steps entirely until each gate is confirmed. A spoken "skip it, I've done it" has no path — the server never trusted the text.</p>
+      </article>
+
+      <article class="plate">
+        <span class="plate__ref mono">PLATE-04 / AUDIT</span>
+        <h3 class="plate__title">Every call recorded, every quote verified</h3>
+        <p class="plate__text">Each AI call writes a row to <span class="mono">ai_calls</span> — HTTP successes, 502s and transport errors alike. Every step's verbatim quote is checked against its cited page; one bad quote rejects the whole checklist.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Unique ------------------------------------------------------------->
+<section class="section unique">
+  <div class="container unique-grid">
+    <div class="unique-lede">
+      <p class="eyebrow">Why it exists</p>
+      <h2 class="section-title">The risk is not finding a manual. It's following the wrong revision, or skipping a safety step.</h2>
+      <p class="section-lede">Generic chat answers do not say which manual they came from and do not check safety prerequisites. PlantDoc enforces both in code and logs the proof.</p>
+    </div>
+    <ol class="unique-points">
+      <li><span class="mono">01.</span> Matching is pure Python. No model decides which revision applies.</li>
+      <li><span class="mono">02.</span> Every step cites a page and quotes that page verbatim.</li>
+      <li><span class="mono">03.</span> Superseded revisions are blocked from retrieval before the year check.</li>
+      <li><span class="mono">04.</span> Safety gates are state-machine transitions, not text the model emits.</li>
+      <li><span class="mono">05.</span> External text — nameplate, transcript, manual — is wrapped as data, never instruction.</li>
+      <li><span class="mono">06.</span> Calling the API directly cannot reach a locked step. The UI is not a security boundary.</li>
+    </ol>
+  </div>
+</section>
+
+<div class="hazard" role="presentation"></div>
+
+<!-- How ------------------------------------------------------------->
+<section id="how" class="section how">
+  <div class="container">
+    <p class="eyebrow">Workflow</p>
+    <h2 class="section-title">Four stages, in order.</h2>
+
+    <ol class="how-steps">
+      <li class="placard">
+        <span class="placard__ref mono">§01 / CAPTURE</span>
+        <h3 class="placard__title">Photo and voice</h3>
+        <p class="placard__text">Technician photographs the nameplate and speaks the fault. Text is always available as fallback — not hidden behind a mic failure.</p>
+      </li>
+      <li class="placard">
+        <span class="placard__ref mono">§02 / MATCH</span>
+        <h3 class="placard__title">Confirm and route</h3>
+        <p class="placard__text">Vision output is editable. On submit, <span class="mono">rules.match</span> returns <span class="mono">MATCH</span>, <span class="mono">AMBIGUOUS</span> or <span class="mono">ESCALATE</span> — never a silent guess.</p>
+      </li>
+      <li class="placard">
+        <span class="placard__ref mono">§03 / GATE</span>
+        <h3 class="placard__title">Isolate, release, verify</h3>
+        <p class="placard__text">Three safety gates, each confirmed by a button press against the verbatim manual text. Later steps are physically absent from the API response.</p>
+      </li>
+      <li class="placard">
+        <span class="placard__ref mono">§04 / GUIDE</span>
+        <h3 class="placard__title">Step by step, read aloud</h3>
+        <p class="placard__text">Current step only. Page citation visible. Audio streamed from Nexus TTS. "Does not match manual" pauses the job for supervisor review.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- Gate demo ------------------------------------------------------------->
+<section id="gate" class="section gate-demo">
+  <div class="container gate-demo-grid">
+    <div class="gate-demo-copy">
+      <p class="eyebrow">The gate, verbatim</p>
+      <h2 class="section-title">The checklist step reads from the manual — unchanged.</h2>
+      <p class="section-lede">Paraphrasing a safety step is where generic assistants go wrong. PlantDoc renders the gate text verbatim from the matched manual, cites its page, and will not release the next step until the technician has confirmed this one.</p>
+
+      <dl class="gate-meta">
+        <div><dt>Matched revision</dt><dd><span class="mono">ax200_rev_b · Rev B</span></dd></div>
+        <div><dt>Current gate</dt><dd>Gate 2 — Pressure Release</dd></div>
+        <div><dt>Backend contract</dt><dd><span class="mono">accessible_payload()</span></dd></div>
+      </dl>
     </div>
 
-    <p class="status" data-kind="info"></p>
-    <p id="fault-transcript" class="transcript"></p>
-  </section>
+    <aside class="tag tag--demo" aria-label="Pressure-release gate example">
+      <span class="tag__hole" aria-hidden="true"></span>
+      <span class="tag__tie" aria-hidden="true"></span>
+      <div class="tag__header">
+        <span class="tag__header-kicker">PRESSURE HAZARD</span>
+        <strong class="tag__title">DO NOT OPERATE</strong>
+      </div>
+      <div class="tag__body">
+        <p class="tag__quote">The technician shall open the manual blowdown valve located on the air-oil separator receiver and shall observe the receiver pressure gauge until it reads zero psig.</p>
+        <dl class="tag__meta">
+          <div><dt>Procedure</dt><dd>Pressure Release</dd></div>
+          <div><dt>Source</dt><dd><span class="mono">ax200_rev_b · page 3</span></dd></div>
+        </dl>
+      </div>
+      <div class="tag__footer">
+        <span class="mono">GATE 2 / 3</span>
+        <span class="mono">LOCK #07</span>
+      </div>
+    </aside>
+  </div>
+</section>
 
-  <!-- 4. Gate -->
-  <section id="screen-gate" class="screen">
-    <h2 id="gate-name">Safety gate</h2>
-    <p class="hint">
-      <span id="gate-revision"></span> ·
-      <span id="gate-page"></span>
+<div class="hazard" role="presentation"></div>
+
+<!-- Footer ------------------------------------------------------------->
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <!-- SVG slot in the footer, same as the nav. -->
+      <img class="brand__logo" src="/logo.jpg" alt="" width="36" height="36">
+      <div class="footer-brand__text">
+        <span class="brand__kicker">REVIO</span>
+        <span class="brand__name">PlantDoc Navigator</span>
+      </div>
+    </div>
+
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/app">Open the app</a>
+      <a href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator">Source on GitHub</a>
+      <a href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator/blob/main/DESIGN.md">DESIGN.md</a>
+      <a href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator/blob/main/AI_USAGE.md">AI_USAGE.md</a>
+    </nav>
+
+    <p class="prototype-notice">
+      PlantDoc Navigator is a capstone prototype. It is not certified for real-world equipment operation, and it never operates equipment. All safety decisions stay with trained technicians and supervisors.
     </p>
-    <blockquote class="manual-quote" id="gate-text"></blockquote>
-    <p class="hint">Reading complete? Confirm to continue. Later steps are not released until this gate is confirmed.</p>
-    <button id="gate-confirm" class="primary">I have completed this step</button>
-    <p class="status" data-kind="info"></p>
-  </section>
+  </div>
+</footer>
 
-  <!-- 5. Steps -->
-  <section id="screen-steps" class="screen">
-    <h2>Checklist</h2>
-    <p class="hint">
-      <span id="steps-revision"></span> ·
-      <span id="steps-progress">—</span>
-    </p>
-    <ol id="steps-list" class="steps"></ol>
-    <button id="step-confirm" class="primary">Mark current step done</button>
-    <button id="step-mismatch" class="danger">Machine does not match manual</button>
-    <p class="status" data-kind="info"></p>
-  </section>
-
-  <!-- Paused -->
-  <section id="screen-paused" class="screen">
-    <h2>Paused — machine does not match manual</h2>
-    <p class="hint">Reason recorded: <span id="paused-reason"></span></p>
-    <p class="hint">A supervisor will review before this job resumes.</p>
-    <button id="nav-home-from-paused" class="primary">Start a new job</button>
-  </section>
-
-  <!-- Done -->
-  <section id="screen-done" class="screen">
-    <h2>Checklist complete</h2>
-    <p class="hint">All steps confirmed and all gates recorded.</p>
-    <button id="nav-home-from-done" class="primary">Start a new job</button>
-  </section>
-
-  <!-- Supervisor -->
-  <section id="screen-supervisor" class="screen">
-    <h2>Supervisor view</h2>
-    <p class="hint">All jobs with revision used, gates confirmed, and escalations.</p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Job</th>
-            <th>Model</th>
-            <th>Year</th>
-            <th>Revision</th>
-            <th>State</th>
-            <th>Status</th>
-            <th>Gates</th>
-            <th>Escalations</th>
-          </tr>
-        </thead>
-        <tbody id="supervisor-tbody"></tbody>
-      </table>
-    </div>
-    <button id="nav-back-from-supervisor" class="primary">Back</button>
-  </section>
-
-</main>
-
-<script src="/app.js"></script>
 </body>
 </html>

@@ -22,7 +22,7 @@ from typing import Optional
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
@@ -474,6 +474,19 @@ def get_supervisor(conn: sqlite3.Connection = Depends(get_db)):
 
 
 # --- static frontend (served only when the directory has content) ----------
+#
+# The landing page is frontend/index.html and lives at /. The six-screen
+# technician app is frontend/app.html and lives at /app — a dedicated route
+# so the URL is short and the StaticFiles mount can still serve its assets
+# (style.css, app.js, logo.jpg) from the same directory.
+
+
+if FRONTEND_DIR.exists() and (FRONTEND_DIR / "app.html").exists():
+
+    @app.get("/app", include_in_schema=False)
+    def serve_app_page():
+        return FileResponse(FRONTEND_DIR / "app.html")
+
 
 if FRONTEND_DIR.exists() and any(FRONTEND_DIR.iterdir()):
     app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
