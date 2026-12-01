@@ -82,7 +82,12 @@ def _now() -> str:
 
 
 def connect(path: str | Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(str(path))
+    # check_same_thread=False so a connection can hand off between the
+    # thread that opens it (a FastAPI sync dependency) and the thread that
+    # uses it (an async route handler running on the event loop). Each
+    # request still gets its own connection, so there is no cross-request
+    # sharing of a single connection object.
+    conn = sqlite3.connect(str(path), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
