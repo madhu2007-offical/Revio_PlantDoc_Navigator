@@ -15,11 +15,45 @@ def test_year_2019_matches_rev_b():
     assert r.manual_id == "ax200_rev_b"
 
 
+def test_year_2018_matches_rev_b_above_floor():
+    # 2018 is above the AX-200 plausibility floor (2015) and within Rev B's
+    # applicability — must still route cleanly.
+    r = match("AX-200", 2018)
+    assert r.status is RouteStatus.MATCH
+    assert r.revision == "B"
+    assert r.manual_id == "ax200_rev_b"
+
+
+def test_year_1990_escalates_implausible():
+    # Misread nameplate year — below the AX-200 plausibility floor. Rev B has
+    # no lower bound so without the floor this would silently route to B.
+    r = match("AX-200", 1990)
+    assert r.status is RouteStatus.ESCALATE
+    assert r.reason == "implausible_build_year"
+    assert r.manual_id is None
+
+
 def test_year_2022_matches_rev_c():
     r = match("AX-200", 2022)
     assert r.status is RouteStatus.MATCH
     assert r.revision == "C"
     assert r.manual_id == "ax200_rev_c"
+
+
+def test_floor_exactly_at_boundary_is_allowed():
+    # The floor is inclusive — a unit built in exactly 2015 is on the edge of
+    # plausibility but not below it, so it must route (to Rev B here).
+    r = match("AX-200", 2015)
+    assert r.status is RouteStatus.MATCH
+    assert r.revision == "B"
+
+
+def test_unknown_model_wins_over_floor():
+    # Floor is only consulted after the model is confirmed known, so an
+    # unknown model still escalates as unknown_model, not implausible year.
+    r = match("MX-999", 1800)
+    assert r.status is RouteStatus.ESCALATE
+    assert r.reason == "unknown_model"
 
 
 def test_boundary_year_2020_matches_rev_b():

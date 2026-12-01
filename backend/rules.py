@@ -44,6 +44,17 @@ RULES: tuple[RevisionRule, ...] = (
 )
 
 
+# Plausibility floors sit on the MODEL, not any single revision. Rev B has no
+# lower bound so a vision model that misreads "2020" as "1990" on a nameplate
+# would otherwise route silently to Rev B. The floor is a sanity check on the
+# physical machine's build year — AX-200 production began in 2015, so anything
+# older than that is almost certainly an OCR error on the year digits and
+# should go to a human, not to a revision lookup.
+PLAUSIBILITY_FLOORS: dict[str, int] = {
+    "AX-200": 2015,
+}
+
+
 @dataclass(frozen=True)
 class RouteResult:
     status: RouteStatus
@@ -56,14 +67,16 @@ def match(
     model: str,
     year: Optional[int],
     rules: tuple[RevisionRule, ...] = RULES,
+    floors: dict[str, int] = PLAUSIBILITY_FLOORS,
 ) -> RouteResult:
     """Route (model, year) to exactly one approved revision.
 
     MATCH      — one approved revision covers (model, year).
     AMBIGUOUS  — two or more approved revisions cover it; rules table has an
                  overlap a human must resolve.
-    ESCALATE   — year missing, model unknown, or no approved revision covers
-                 the year. Never guess.
+    ESCALATE   — year missing, year below the model's plausibility floor,
+                 model unknown, or no approved revision covers the year.
+                 Never guess.
     """
     if year is None:
         return RouteResult(RouteStatus.ESCALATE, reason="missing_build_year")
@@ -71,6 +84,13 @@ def match(
     model_rules = [r for r in rules if r.model == model]
     if not model_rules:
         return RouteResult(RouteStatus.ESCALATE, reason="unknown_model")
+
+    # Plausibility floor is checked AFTER confirming the model is known (so an
+    # unknown model still escalates as unknown_model) and BEFORE any revision
+    # matching, so a misread year never silently matches an open-ended rev.
+    floor = floors.get(model)
+    if floor is not None and year < floor:
+        return RouteResult(RouteStatus.ESCALATE, reason="implausible_build_year")
 
     # Drop superseded BEFORE matching the year. A superseded revision that
     # happens to cover the year must never be returned, even as a fallback.
