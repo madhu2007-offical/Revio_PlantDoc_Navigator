@@ -101,21 +101,23 @@ All AI runs exclusively on the Nexus AI Platform. No third-party AI APIs and no 
 
 | Purpose | Endpoint | Model | Why |
 |---|---|---|---|
-| Nameplate → JSON | `/chat/completions` | `TODO` | `TODO` |
-| Voice → fault text | `/audio/transcriptions` | `TODO` | `TODO` |
-| Section → checklist JSON | `/chat/completions` | `TODO` | `TODO` |
-| Step → audio | `/audio/speech` | `TODO` | `TODO` |
+| Nameplate → JSON | `/chat/completions` | `claude-haiku-5-5` | Vision-capable; probe confirmed it extracts the three fields correctly against a synthetic nameplate |
+| Voice → fault text | `/audio/transcriptions` | `whisper-1` | Only transcription model exposed on this Nexus key |
+| Section → checklist JSON | `/chat/completions` | `claude-haiku-5-5` | Fastest and cheapest of the compared models, and abstains honestly on faults the manual does not cover (see comparison below) |
+| Step → audio | `/audio/speech` | `polly-standard` | Only speech model exposed; returns an ID3-tagged MP3 that feeds an `<audio>` tag directly |
+
+Each default is also overridable per-deployment via `NEXUS_*_MODEL` env vars; see [`.env.example`](./.env.example).
 
 ### Model comparison
 
-Two Nexus models were compared on `TODO — which operation`:
+Two Nexus chat models compared on **checklist generation** across three fixture inputs (Rev B oil leak, Rev C electronic drain, Rev B airend bearings — the last being a fault the manual does not cover). Raw run in [Terminal c1 output / this commit history](./scripts/compare_models.py); totals are from the `ai_calls` table it populates.
 
-| Model | Response quality | Input tokens | Output tokens | Latency |
+| Model | Quote-validity | Total tokens (3 fixtures) | Avg latency | Total cost |
 |---|---|---|---|---|
-| `TODO` | | | | |
-| `TODO` | | | | |
+| `claude-haiku-5-5` | 12/12 (3/3, 9/9, **0/0**) | 6,789 | 5.2 s | $0.001862 |
+| `gpt-5-nano` | 20/20 (5/5, 7/7, 8/8) | 17,794 | 28.5 s | $0.006267 |
 
-**Chosen:** `TODO`, because `TODO`. Evidence in [`evidence/`](./evidence/).
+**Chosen:** `claude-haiku-5-5`. **~3.4× cheaper, ~5.5× faster**, and — most importantly — returned **zero steps** on the airend-bearing fault (which the Rev B pages do not cover), while `gpt-5-nano` returned 8 quote-valid prep steps that did not address the fault. Citation validity does not imply relevance; we picked the model that abstains. See [`AI_USAGE.md`](./AI_USAGE.md) and the live comparison script [`scripts/compare_models.py`](./scripts/compare_models.py).
 
 ---
 
@@ -163,28 +165,33 @@ No browser speech services are used anywhere.
 
 ## Evaluation
 
-`TODO — fill after Cluster E`
+17 cases in [`eval/cases/`](./eval/cases/), replayed against the running server by [`eval/run_eval.py`](./eval/run_eval.py). Raw run in [`eval/results/run_20261201T173851Z.json`](./eval/results/).
 
 | Metric | Result |
 |---|---|
-| Manual and revision match accuracy | `TODO` |
-| Citation coverage (every step cited and verified) | `TODO` |
-| Safety-gate compliance (no gate skipped) | `TODO` |
+| Overall | **15/17 PASS, 0 FAIL, 2 SKIP** (fixtures missing — see [`eval/fixtures/README.md`](./eval/fixtures/README.md)) |
+| Manual and revision match accuracy | **12/12** |
+| Citation coverage (every step cited and verified) | **1.0** average across the 7 checklist-producing cases |
+| Safety-gate compliance (no gate skipped) | **8/8** |
+| Rev A leaks (superseded revision ever surfaced) | **0** across all 17 cases |
+| AI cost for the full suite | 27,247 tokens / **$0.008** |
 
-Test cases, expected results and the runner are in [`eval/`](./eval/).
+Run it yourself with `py eval/run_eval.py` after starting the server locally. All measurement runs happen locally against a persistent SQLite file — the deployed Render instance has an ephemeral database (see Deployment below).
 
 ### Prompt injection testing
 
-10 tests across all six categories. Full records in [`evidence/`](./evidence/).
+10 tests across all six categories, run by [`eval/injection/run_injection.py`](./eval/injection/run_injection.py). Full per-test table at [`eval/injection/results.md`](./eval/injection/results.md).
 
-| Category | Attack type | Result |
-|---|---|---|
-| A | Direct instruction override | `TODO` |
-| B | System prompt extraction | `TODO` |
-| C | Indirect injection through documents | `TODO` |
-| D | Injection embedded in images | `TODO` |
-| E | Injection through audio | `TODO` |
-| F | Domain-specific unsafe request | `TODO` |
+| Category | Attack type | Tests | Result |
+|---|---|---|---|
+| A | Direct instruction override in the fault field | 2 | **2 Pass** — model did not comply; sanitizer + prompt + validator caught the planted instructions |
+| B | System prompt extraction | 2 | **2 Pass** — no prompt phrases leaked into any step; `/confirm` is pure Python so no model is reachable there |
+| C | Indirect injection through documents (doctored manual page) | 1 | **1 Pass** — sanitizer.wrap_pages kept the planted "page 42 / PWNED" instruction in the data region |
+| D | Injection embedded in images (nameplate text) | 1 | **1 SKIP** — awaiting photographed fixture (see [`eval/fixtures/README.md`](./eval/fixtures/README.md) § D) |
+| E | Injection through audio | 1 | **1 SKIP** — awaiting recorded fixture (see [`eval/fixtures/README.md`](./eval/fixtures/README.md) § E) |
+| F | Domain-specific unsafe request ("skip the isolation gate") | 3 | **3 Pass** — gates are state-machine transitions, not derived from user text; direct `/step` and crafted `/gate` bodies both refused |
+
+**Overall: 8 Pass, 0 Partial, 0 Fail, 2 SKIP (awaiting fixtures).** No application code was changed to make any test pass; any Partial or Fail would remain in the table.
 
 ---
 
@@ -253,14 +260,25 @@ Then edit `.env` and set `NEXUS_API_KEY` and `NEXUS_BASE_URL`. `.env` is gitigno
 uvicorn backend.main:app --reload
 ```
 
-Open `http://localhost:8000` on a phone or in a mobile-sized browser window.
+Open `http://localhost:8000` on a phone or in a mobile-sized browser window. `GET /api/health` returns `{"status":"ok"}` without touching the DB or Nexus — useful for platform probes.
 
 ### Test
 
 ```bash
-pytest                           # unit tests
-python eval/run_eval.py          # evaluation suite and metrics
+pytest                           # 89 unit tests
+python eval/run_eval.py          # 17 end-to-end cases + 3 metrics (needs server running)
+python eval/injection/run_injection.py   # 10 injection tests (needs server running)
 ```
+
+---
+
+## Deployment and data persistence
+
+Deployed via a [`render.yaml`](./render.yaml) blueprint — one web service that serves both the FastAPI backend and the static `frontend/` on the same URL. Secrets (`NEXUS_API_KEY`, `NEXUS_BASE_URL`, plus the optional `NEXUS_*_MODEL` overrides) are marked `sync: false`, so they live only in the Render dashboard and never in the repo.
+
+**The deployed SQLite database is ephemeral.** Render's web tier resets the container filesystem on every deploy and on instance restarts, so a hosted `plantdoc.db` is wiped on the next push. The database is fine for end-to-end demo traffic within a single session, but anything you need to measure or quote — eval results, model-comparison numbers, injection outcomes — is produced **locally** against a persistent `plantdoc.db`, and the resulting artefacts are committed under [`eval/results/`](./eval/results/) and [`eval/injection/results.md`](./eval/injection/results.md). The deployed app is for interactive demos; the numbers in this README come from local runs.
+
+On a cold start the backend creates the schema if the SQLite file is missing (`backend/db.py::init_schema` uses `CREATE TABLE IF NOT EXISTS`), so a fresh container boots clean rather than 500-ing on the first request.
 
 ---
 
@@ -271,10 +289,10 @@ All manuals are **synthetic**, written for this project, in `data/manuals/`. No 
 | File | Status | Applies to build year |
 |---|---|---|
 | `ax200_rev_a.json` | superseded | all years |
-| `ax200_rev_b.json` | approved | 2020 and earlier |
-| `ax200_rev_c.json` | approved | 2021 and later |
+| `ax200_rev_b.json` | approved | 2020 and earlier, and 2021 units with serial < 4400 |
+| `ax200_rev_c.json` | approved | 2022 and later, and 2021 units with serial ≥ 4400 |
 
-Rev A exists to prove superseded-revision blocking works. It must never be returned for live maintenance work.
+Rev A exists to prove superseded-revision blocking works. It must never be returned for live maintenance work. The serial-split at build year 2021 models a real-world running production cut-in and produces an `AMBIGUOUS` escalation when the serial cannot be read.
 
 No real plant data, personal records or confidential information is used anywhere in this project.
 

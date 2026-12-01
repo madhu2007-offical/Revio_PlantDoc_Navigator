@@ -184,6 +184,14 @@ async def _handle_transport(_req: Request, exc: NexusTransportError):
 # --- routes -----------------------------------------------------------------
 
 
+@app.get("/api/health")
+def health():
+    """Liveness probe. No DB call, no Nexus call — platform health checks
+    must never burn a token or touch the database. Registered under /api/
+    so the static-files mount cannot shadow it."""
+    return {"status": "ok"}
+
+
 @app.post("/api/jobs")
 def create_job(conn: sqlite3.Connection = Depends(get_db)):
     job_id = f"job-{uuid.uuid4().hex[:12]}"

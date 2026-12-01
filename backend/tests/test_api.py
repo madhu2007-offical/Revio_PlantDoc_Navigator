@@ -279,3 +279,14 @@ def test_supervisor_lists_jobs_with_gate_and_escalation_counts(client):
 def test_state_for_unknown_job_returns_404(client):
     r = client.get("/api/jobs/does-not-exist/state")
     assert r.status_code == 404
+
+
+# ---------- platform health probe -----------------------------------------
+
+
+def test_health_returns_ok_without_db_or_nexus(client):
+    # Platform probes (Render, uptime monitors) must never burn a token
+    # or depend on the DB. This locks the shape.
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}

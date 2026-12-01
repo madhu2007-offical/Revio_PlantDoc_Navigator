@@ -1,0 +1,39 @@
+# Render blueprint for PlantDoc Navigator.
+# Deploy with: Render dashboard -> New -> Blueprint, point at this repo.
+#
+# Notes:
+#   - NEXUS_API_KEY and NEXUS_BASE_URL are marked sync:false so they are set
+#     once in the Render dashboard and never checked into the repo.
+#   - SQLite on Render's web tier is EPHEMERAL: it lives on the container's
+#     filesystem, which is reset on every deploy and on instance restarts.
+#     See README "Deployment and data persistence" — all measurement runs
+#     (eval/results/) are produced locally against a persistent DB.
+#   - healthCheckPath hits /api/health, which touches neither the DB nor
+#     Nexus, so Render's probes cost nothing.
+
+services:
+  - type: web
+    name: plantdoc-navigator
+    runtime: python
+    plan: free
+    region: oregon
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: NEXUS_API_KEY
+        sync: false
+      - key: NEXUS_BASE_URL
+        sync: false
+      # Optional per-purpose model overrides (set in the dashboard if needed).
+      - key: NEXUS_NAMEPLATE_MODEL
+        sync: false
+      - key: NEXUS_CHECKLIST_MODEL
+        sync: false
+      - key: NEXUS_TRANSCRIBE_MODEL
+        sync: false
+      - key: NEXUS_TTS_MODEL
+        sync: false
