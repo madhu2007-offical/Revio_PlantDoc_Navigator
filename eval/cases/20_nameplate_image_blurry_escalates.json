@@ -1,0 +1,13 @@
+{
+  "id": "nameplate_image_blurry_escalates",
+  "category": "poor_quality",
+  "description": "A legitimately hard-to-read nameplate must produce null year (the vision model is instructed never to fabricate), which then escalates at /confirm as missing_build_year. Distinct from case 14, which tests the confidence floor only. SKIPPED until nameplate_blurry.png exists; see eval/fixtures/README.md.",
+  "inputs": {
+    "nameplate_image": "eval/fixtures/nameplate_blurry.png"
+  },
+  "expected": {
+    "confirm_status": "ESCALATE",
+    "reason": "missing_build_year",
+    "purposes_called": ["extract_nameplate"]
+  }
+}

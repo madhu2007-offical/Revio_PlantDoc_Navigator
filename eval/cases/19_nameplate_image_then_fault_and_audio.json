@@ -1,0 +1,19 @@
+{
+  "id": "nameplate_image_then_fault_and_audio",
+  "category": "normal",
+  "description": "End-to-end across three Nexus purposes: vision extraction from the clear nameplate PNG feeds /confirm, a text fault drives /fault (so build_checklist runs), all three gates are confirmed, then GET /audio/1 is fetched so polly-standard is exercised too. Does not use transcribe_fault — that path is covered by the audio-fault cases.",
+  "inputs": {
+    "nameplate_image": "eval/fixtures/nameplate_test.png",
+    "fault_text": "the automatic electronic drain on the AX-200 is stuck open and needs service",
+    "fetch_step1_audio": true
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "C",
+    "manual_id": "ax200_rev_c",
+    "citation_coverage": 1.0,
+    "gate_compliance": true,
+    "step1_audio_ok": true,
+    "purposes_called": ["extract_nameplate", "build_checklist", "speak_step"]
+  }
+}

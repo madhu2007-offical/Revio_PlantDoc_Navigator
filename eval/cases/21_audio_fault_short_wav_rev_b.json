@@ -1,0 +1,17 @@
+{
+  "id": "audio_fault_short_wav_rev_b",
+  "category": "normal",
+  "description": "Exercises whisper-1 end-to-end: the fault arrives as a real WAV upload rather than text. Uses eval/fixtures/short.wav (300 ms 440 Hz sine — whisper transcribes this as 'BEEP'). The downstream checklist may be empty because 'BEEP' is not a diagnosable fault; any steps that DO come back must still pass citation validation, which the eval framework asserts.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-1234",
+    "year": 2019,
+    "fault_audio": "eval/fixtures/short.wav"
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "B",
+    "manual_id": "ax200_rev_b",
+    "purposes_called": ["transcribe_fault", "build_checklist"]
+  }
+}

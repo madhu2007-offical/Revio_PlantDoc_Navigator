@@ -1,0 +1,15 @@
+{
+  "id": "nameplate_image_clear_2022_rev_c",
+  "category": "normal",
+  "description": "Full nameplate extraction path. Upload the clear synthetic nameplate PNG (MODEL AX-200 / SN 4471-C / YEAR 2022) and let the vision model's extracted fields flow into /confirm. No pre-set model/serial/year in the case inputs. Routes to Rev C via year 2022.",
+  "inputs": {
+    "nameplate_image": "eval/fixtures/nameplate_test.png"
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "C",
+    "manual_id": "ax200_rev_c",
+    "nameplate_confidence_at_least": 0.5,
+    "purposes_called": ["extract_nameplate"]
+  }
+}

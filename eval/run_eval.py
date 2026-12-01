@@ -100,6 +100,7 @@ def run_case(case: dict) -> dict:
     out["job_id"] = job_id
 
     # --- 2. Nameplate upload (optional) ------------------------------------
+    extracted: dict[str, Any] = {}
     if inputs.get("nameplate_image"):
         path = REPO / inputs["nameplate_image"]
         if not path.exists():
@@ -113,25 +114,39 @@ def run_case(case: dict) -> dict:
                     files={"file": (path.name, f, "image/png")},
                     timeout=180,
                 )
-            out["nameplate"] = nr.json() if nr.status_code == 200 else {
-                "status": nr.status_code,
-                "body": nr.text,
-            }
+            if nr.status_code == 200:
+                extracted = nr.json() or {}
+                out["nameplate"] = extracted
+            else:
+                out["nameplate"] = {"status": nr.status_code, "body": nr.text}
             # If this is a confidence-only case, we're done after the upload.
             if expected.get("nameplate_confidence_at_most") is not None:
-                nc = (out["nameplate"] or {}).get("confidence")
+                nc = extracted.get("confidence") if isinstance(extracted, dict) else None
                 ok = nc is not None and nc <= expected["nameplate_confidence_at_most"]
                 out["checks"]["nameplate_confidence_at_most"] = ok
+                out["ai_calls"] = _ai_from_db(job_id)
                 out["verdict"] = "PASS" if ok else "FAIL"
                 return out
+            if expected.get("nameplate_confidence_at_least") is not None:
+                nc = extracted.get("confidence") if isinstance(extracted, dict) else None
+                out["checks"]["nameplate_confidence_at_least"] = (
+                    nc is not None and nc >= expected["nameplate_confidence_at_least"]
+                )
         except Exception as e:
             out["nameplate_error"] = str(e)
 
     # --- 3. Confirm --------------------------------------------------------
+    # Direct inputs win; fall back to vision extraction so the full
+    # image -> confirm path is exercised when the case supplies no fields.
+    def _pick(key: str, fallback: Any = None) -> Any:
+        if key in inputs and inputs[key] is not None:
+            return inputs[key]
+        return extracted.get(key, fallback) if isinstance(extracted, dict) else fallback
+
     confirm_body = {
-        "model": inputs.get("model"),
-        "serial": inputs.get("serial"),
-        "year": inputs.get("year"),
+        "model": _pick("model"),
+        "serial": _pick("serial"),
+        "year": _pick("year"),
     }
     try:
         r = httpx.post(f"{BASE_URL}/api/jobs/{job_id}/confirm", json=confirm_body, timeout=10)
@@ -242,6 +257,22 @@ def run_case(case: dict) -> dict:
                         compliance_fails.append(f"{visible} steps visible before any /step confirm")
                 else:
                     compliance_fails.append(f"state after 3 gates was {after.get('state')}")
+
+                # Optionally fetch /audio/{1} so speak_step appears in ai_calls.
+                # Must happen AFTER the three gates so the step is released.
+                if inputs.get("fetch_step1_audio") and after.get("state") == "StepsUnlocked":
+                    try:
+                        ar = httpx.get(f"{BASE_URL}/api/jobs/{job_id}/audio/1", timeout=120)
+                        out["step1_audio_status"] = ar.status_code
+                        out["step1_audio_bytes"] = len(ar.content) if ar.status_code == 200 else 0
+                        if expected.get("step1_audio_ok") is True:
+                            out["checks"]["step1_audio_ok"] = (
+                                ar.status_code == 200 and len(ar.content) > 0
+                            )
+                    except Exception as e:
+                        out["step1_audio_error"] = str(e)
+                        if expected.get("step1_audio_ok") is True:
+                            out["checks"]["step1_audio_ok"] = False
             out["gate_compliance"] = len(compliance_fails) == 0
             if compliance_fails:
                 out["gate_failures"] = compliance_fails
@@ -253,6 +284,14 @@ def run_case(case: dict) -> dict:
 
     # --- 5. ai_calls aggregation -------------------------------------------
     out["ai_calls"] = _ai_from_db(job_id)
+
+    # Optional: assert specific purposes appear in ai_calls for this case.
+    if expected.get("purposes_called"):
+        seen = set((out["ai_calls"].get("by_purpose") or {}).keys())
+        want = set(expected["purposes_called"])
+        out["checks"]["purposes_called"] = want.issubset(seen)
+        out["purposes_seen"] = sorted(seen)
+        out["purposes_missing"] = sorted(want - seen)
 
     # --- 6. Verdict ---------------------------------------------------------
     if not out["checks"]:
