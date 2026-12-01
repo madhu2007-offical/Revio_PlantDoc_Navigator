@@ -285,3 +285,36 @@ def test_missing_credentials_raises_at_construction(tmp_path, monkeypatch):
     with pytest.raises(nexus.NexusError):
         nexus.NexusClient(c)
     c.close()
+
+
+# ---------- model defaults are env-configurable -----------------------------
+
+
+def test_env_override_picks_different_default_model(conn, monkeypatch):
+    monkeypatch.setenv("NEXUS_CHECKLIST_MODEL", "gpt-5-nano")
+    seen: list[str] = []
+
+    def handler(req: Request) -> Response:
+        body = json.loads(req.content)
+        seen.append(body["model"])
+        return Response(200, json=_chat_body({"steps": []}))
+
+    client = _make_client(conn, handler)
+    client.build_checklist("section", "fault")
+    assert seen == ["gpt-5-nano"]
+    # ai_calls records the actual model used, not the module default.
+    row = _ai_rows(conn)[0]
+    assert row["model"] == "gpt-5-nano"
+
+
+def test_explicit_model_arg_overrides_instance_default(conn):
+    seen: list[str] = []
+
+    def handler(req: Request) -> Response:
+        body = json.loads(req.content)
+        seen.append(body["model"])
+        return Response(200, json=_chat_body({"steps": []}))
+
+    client = _make_client(conn, handler)
+    client.build_checklist("section", "fault", model="gpt-5-nano")
+    assert seen == ["gpt-5-nano"]

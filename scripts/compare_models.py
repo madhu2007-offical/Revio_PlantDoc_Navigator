@@ -14,6 +14,7 @@ Credentials and base URL come from .env, same as the probe."""
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -30,7 +31,14 @@ from dotenv import load_dotenv
 from backend import db, nexus, validators
 
 
-MODELS = ["claude-haiku-5-5", "gpt-5-nano"]
+DEFAULT_MODELS = ["claude-haiku-5-5", "gpt-5-nano"]
+
+
+def _models_from_env() -> list[str]:
+    raw = os.environ.get("NEXUS_COMPARE_MODELS", "").strip()
+    if not raw:
+        return DEFAULT_MODELS
+    return [m.strip() for m in raw.split(",") if m.strip()]
 
 REPO = Path(__file__).resolve().parent.parent
 MANUALS = REPO / "data" / "manuals"
@@ -94,6 +102,9 @@ def main() -> int:
     db.init_schema(conn)
     client = nexus.NexusClient(conn)
 
+    models = _models_from_env()
+    print(f"Comparing models: {', '.join(models)}")
+    print()
     fixtures = _fixtures()
 
     header = (
@@ -104,7 +115,7 @@ def main() -> int:
     print(header)
     print("-" * len(header))
 
-    for model in MODELS:
+    for model in models:
         for fx in fixtures:
             try:
                 result = client.build_checklist(fx["section"], fx["fault"], model=model)

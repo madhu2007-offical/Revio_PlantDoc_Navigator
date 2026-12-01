@@ -20,11 +20,21 @@ from pydantic import BaseModel, Field, ValidationError
 from backend import db, prompts
 
 
+# Fallback model names baked in. Each per-purpose default can be overridden
+# at runtime via its own env var (resolved inside NexusClient.__init__), so
+# operators can swap models without a code change — the comparison in
+# scripts/compare_models.py showed non-trivial quality/speed/cost trade-offs
+# between claude-haiku-5-5 and gpt-5-nano that we want to keep configurable.
 DEFAULT_NAMEPLATE_MODEL = "claude-haiku-5-5"
 DEFAULT_CHECKLIST_MODEL = "claude-haiku-5-5"
 DEFAULT_TRANSCRIBE_MODEL = "whisper-1"
 DEFAULT_TTS_MODEL = "polly-standard"
 DEFAULT_TTS_VOICE = "Joanna"
+
+
+def _env_or(name: str, fallback: str) -> str:
+    value = os.environ.get(name, "").strip()
+    return value or fallback
 
 
 class NexusError(Exception):
@@ -85,6 +95,14 @@ class NexusClient:
             raise NexusError("NEXUS_API_KEY and NEXUS_BASE_URL must be set")
         self.base_url = base.rstrip("/")
         self.http = http if http is not None else httpx.Client(timeout=60.0)
+        # Per-purpose model defaults. Each is resolved from its own env var
+        # with the module-level constant as fallback. Callers may still pass
+        # model=... to any method to override per-call.
+        self.nameplate_model = _env_or("NEXUS_NAMEPLATE_MODEL", DEFAULT_NAMEPLATE_MODEL)
+        self.checklist_model = _env_or("NEXUS_CHECKLIST_MODEL", DEFAULT_CHECKLIST_MODEL)
+        self.transcribe_model = _env_or("NEXUS_TRANSCRIBE_MODEL", DEFAULT_TRANSCRIBE_MODEL)
+        self.tts_model = _env_or("NEXUS_TTS_MODEL", DEFAULT_TTS_MODEL)
+        self.tts_voice = _env_or("NEXUS_TTS_VOICE", DEFAULT_TTS_VOICE)
 
     def _auth_headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.api_key}"}
@@ -245,8 +263,9 @@ class NexusClient:
         *,
         mime: str = "image/png",
         job_id: Optional[str] = None,
-        model: str = DEFAULT_NAMEPLATE_MODEL,
+        model: Optional[str] = None,
     ) -> NameplateResult:
+        model = model or self.nameplate_model
         b64 = base64.b64encode(image_bytes).decode("ascii")
         messages = [
             {"role": "system", "content": prompts.NAMEPLATE_EXTRACTION},
@@ -275,8 +294,9 @@ class NexusClient:
         filename: str = "fault.wav",
         content_type: str = "audio/wav",
         job_id: Optional[str] = None,
-        model: str = DEFAULT_TRANSCRIBE_MODEL,
+        model: Optional[str] = None,
     ) -> str:
+        model = model or self.transcribe_model
         resp = self._request(
             endpoint="/audio/transcriptions",
             purpose="transcribe_fault",
@@ -300,8 +320,9 @@ class NexusClient:
         fault: str,
         *,
         job_id: Optional[str] = None,
-        model: str = DEFAULT_CHECKLIST_MODEL,
+        model: Optional[str] = None,
     ) -> ChecklistResult:
+        model = model or self.checklist_model
         user_content = (
             f"TECHNICIAN FAULT REPORT: {fault}\n\n"
             f"MANUAL SECTION:\n{section_text}"
@@ -324,10 +345,12 @@ class NexusClient:
         self,
         text: str,
         *,
-        voice: str = DEFAULT_TTS_VOICE,
+        voice: Optional[str] = None,
         job_id: Optional[str] = None,
-        model: str = DEFAULT_TTS_MODEL,
+        model: Optional[str] = None,
     ) -> bytes:
+        model = model or self.tts_model
+        voice = voice or self.tts_voice
         resp = self._request(
             endpoint="/audio/speech",
             purpose="speak_step",
