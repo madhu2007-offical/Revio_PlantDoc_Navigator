@@ -11,12 +11,51 @@ def conn(tmp_path):
     c.close()
 
 
-def test_schema_creates_all_five_tables(conn):
+def test_schema_creates_all_tables(conn):
     rows = conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
     ).fetchall()
     names = {r["name"] for r in rows}
-    assert {"jobs", "steps", "gate_events", "logs", "escalations"} <= names
+    assert {"jobs", "steps", "gate_events", "logs", "escalations", "ai_calls"} <= names
+
+
+def test_record_ai_call_minimum_fields(conn):
+    rid = db.record_ai_call(
+        conn,
+        purpose="extract_nameplate",
+        model="claude-haiku-5-5",
+        status="ok",
+        job_id="job-ai-1",
+        prompt_tokens=10,
+        completion_tokens=5,
+        total_tokens=15,
+        cost=0.0001,
+        latency_ms=347,
+        cached=False,
+        request_id="call-xyz",
+    )
+    assert rid > 0
+    row = conn.execute("SELECT * FROM ai_calls WHERE id = ?", (rid,)).fetchone()
+    assert row["purpose"] == "extract_nameplate"
+    assert row["cached"] == 0
+    assert row["status"] == "ok"
+    assert row["error"] is None
+    assert row["request_id"] == "call-xyz"
+
+
+def test_record_ai_call_failed_call_has_minimum_shape(conn):
+    rid = db.record_ai_call(
+        conn,
+        purpose="build_checklist",
+        model="claude-haiku-5-5",
+        status="transport_error",
+        error="ConnectError: name not resolved",
+    )
+    row = conn.execute("SELECT * FROM ai_calls WHERE id = ?", (rid,)).fetchone()
+    assert row["status"] == "transport_error"
+    assert row["prompt_tokens"] is None
+    assert row["cost"] is None
+    assert "ConnectError" in row["error"]
 
 
 def test_insert_and_get_job(conn):

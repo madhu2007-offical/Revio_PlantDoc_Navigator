@@ -55,6 +55,25 @@ CREATE TABLE IF NOT EXISTS escalations (
     reason        TEXT NOT NULL,
     resolved_at   TEXT
 );
+
+CREATE TABLE IF NOT EXISTS ai_calls (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id             TEXT,
+    purpose            TEXT NOT NULL,
+    model              TEXT NOT NULL,
+    prompt_tokens      INTEGER,
+    completion_tokens  INTEGER,
+    total_tokens       INTEGER,
+    cost               REAL,
+    latency_ms         INTEGER,
+    cached             INTEGER NOT NULL DEFAULT 0,
+    request_id         TEXT,
+    created_at         TEXT NOT NULL,
+    status             TEXT NOT NULL,
+    error              TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_ai_calls_job ON ai_calls(job_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_ai_calls_purpose ON ai_calls(purpose, created_at);
 """
 
 
@@ -159,3 +178,34 @@ def record_escalation(conn: sqlite3.Connection, job_id: str, reason: str) -> int
 def resolve_escalation(conn: sqlite3.Connection, escalation_id: int) -> None:
     conn.execute("UPDATE escalations SET resolved_at = ? WHERE id = ?", (_now(), escalation_id))
     conn.commit()
+
+
+def record_ai_call(
+    conn: sqlite3.Connection,
+    *,
+    purpose: str,
+    model: str,
+    status: str,
+    job_id: Optional[str] = None,
+    prompt_tokens: Optional[int] = None,
+    completion_tokens: Optional[int] = None,
+    total_tokens: Optional[int] = None,
+    cost: Optional[float] = None,
+    latency_ms: Optional[int] = None,
+    cached: bool = False,
+    request_id: Optional[str] = None,
+    error: Optional[str] = None,
+) -> int:
+    """Insert one row into ai_calls. Called for EVERY Nexus request, including
+    failures and cache hits — cost measurement in Cluster F depends on it."""
+    cur = conn.execute(
+        "INSERT INTO ai_calls (job_id, purpose, model, prompt_tokens, completion_tokens, "
+        "total_tokens, cost, latency_ms, cached, request_id, created_at, status, error) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            job_id, purpose, model, prompt_tokens, completion_tokens, total_tokens,
+            cost, latency_ms, 1 if cached else 0, request_id, _now(), status, error,
+        ),
+    )
+    conn.commit()
+    return int(cur.lastrowid)

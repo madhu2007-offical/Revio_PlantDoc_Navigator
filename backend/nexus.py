@@ -1,0 +1,338 @@
+"""The only module that talks to the Nexus API.
+
+Every call writes a row to ai_calls, including failed and cached ones — this
+is built into the shared request helper so no call can skip it. Every
+response passes a Pydantic schema; invalid output retries once, then raises a
+typed error. No silent fallbacks, no handcrafted repair."""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import sqlite3
+import time
+from typing import Any, Optional
+
+import httpx
+from pydantic import BaseModel, Field, ValidationError
+
+from backend import db, prompts
+
+
+DEFAULT_NAMEPLATE_MODEL = "claude-haiku-5-5"
+DEFAULT_CHECKLIST_MODEL = "claude-haiku-5-5"
+DEFAULT_TRANSCRIBE_MODEL = "whisper-1"
+DEFAULT_TTS_MODEL = "polly-standard"
+DEFAULT_TTS_VOICE = "Joanna"
+
+
+class NexusError(Exception):
+    """Base class for all Nexus-layer failures."""
+
+
+class NexusTransportError(NexusError):
+    """The HTTP request never produced a response (connection, timeout, DNS)."""
+
+
+class NexusHTTPError(NexusError):
+    """The API returned a non-2xx status."""
+
+    def __init__(self, status_code: int, body: str):
+        self.status_code = status_code
+        self.body = body
+        super().__init__(f"HTTP {status_code}: {body[:400]}")
+
+
+class NexusSchemaError(NexusError):
+    """Response body did not match the expected schema after one retry."""
+
+
+class NameplateResult(BaseModel):
+    model: Optional[str] = None
+    serial: Optional[str] = None
+    year: Optional[int] = None
+    confidence: float = Field(ge=0.0, le=1.0)
+
+
+class ChecklistStep(BaseModel):
+    page: int
+    quote: str
+    text: str
+
+
+class ChecklistResult(BaseModel):
+    steps: list[ChecklistStep]
+
+
+class NexusClient:
+    """Bound to a sqlite connection so every call can log an ai_calls row."""
+
+    def __init__(
+        self,
+        conn: sqlite3.Connection,
+        *,
+        api_key: Optional[str] = None,
+        base_url: Optional[str] = None,
+        http: Optional[httpx.Client] = None,
+    ):
+        self.conn = conn
+        # The key is read from env inside this module only — callers never
+        # pass it in during normal use. Tests may override for isolation.
+        self.api_key = api_key if api_key is not None else os.environ.get("NEXUS_API_KEY", "")
+        base = base_url if base_url is not None else os.environ.get("NEXUS_BASE_URL", "")
+        if not self.api_key or not base:
+            raise NexusError("NEXUS_API_KEY and NEXUS_BASE_URL must be set")
+        self.base_url = base.rstrip("/")
+        self.http = http if http is not None else httpx.Client(timeout=60.0)
+
+    def _auth_headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.api_key}"}
+
+    def _log(
+        self,
+        *,
+        purpose: str,
+        model: str,
+        job_id: Optional[str],
+        status: str,
+        resp: Optional[httpx.Response],
+        latency_ms: int,
+        error: Optional[str] = None,
+    ) -> None:
+        pt = ct = tt = None
+        cost = None
+        cached = False
+        request_id = None
+        if resp is not None:
+            request_id = resp.headers.get("x-litellm-call-id")
+            cost_hdr = resp.headers.get("x-litellm-response-cost")
+            try:
+                cost = float(cost_hdr) if cost_hdr else None
+            except ValueError:
+                cost = None
+            try:
+                body = resp.json()
+            except (ValueError, json.JSONDecodeError):
+                body = None
+            if isinstance(body, dict):
+                usage = body.get("usage") or {}
+                pt = usage.get("prompt_tokens")
+                ct = usage.get("completion_tokens")
+                tt = usage.get("total_tokens")
+                details = usage.get("prompt_tokens_details") or {}
+                cached_tokens = details.get("cached_tokens") or usage.get(
+                    "cache_read_input_tokens", 0
+                )
+                cached = bool(cached_tokens)
+        db.record_ai_call(
+            self.conn,
+            purpose=purpose,
+            model=model,
+            status=status,
+            job_id=job_id,
+            prompt_tokens=pt,
+            completion_tokens=ct,
+            total_tokens=tt,
+            cost=cost,
+            latency_ms=latency_ms,
+            cached=cached,
+            request_id=request_id,
+            error=error,
+        )
+
+    def _request(
+        self,
+        *,
+        endpoint: str,
+        purpose: str,
+        model: str,
+        job_id: Optional[str],
+        json_body: Optional[dict] = None,
+        files: Optional[dict] = None,
+        data: Optional[dict] = None,
+    ) -> httpx.Response:
+        """Send one HTTP request. Logs ai_calls on every path — transport
+        failure, HTTP error, and success. Raises typed Nexus errors; never
+        returns a silent fallback or a default value."""
+        url = f"{self.base_url}{endpoint}"
+        start = time.monotonic()
+        try:
+            resp = self.http.post(
+                url,
+                headers=self._auth_headers(),
+                json=json_body,
+                files=files,
+                data=data,
+            )
+        except httpx.HTTPError as e:
+            latency_ms = int((time.monotonic() - start) * 1000)
+            self._log(
+                purpose=purpose,
+                model=model,
+                job_id=job_id,
+                status="transport_error",
+                resp=None,
+                latency_ms=latency_ms,
+                error=f"{type(e).__name__}: {e}",
+            )
+            raise NexusTransportError(f"{type(e).__name__}: {e}") from e
+
+        latency_ms = int((time.monotonic() - start) * 1000)
+        if resp.status_code >= 400:
+            self._log(
+                purpose=purpose,
+                model=model,
+                job_id=job_id,
+                status="http_error",
+                resp=resp,
+                latency_ms=latency_ms,
+                error=resp.text[:500],
+            )
+            raise NexusHTTPError(resp.status_code, resp.text)
+
+        self._log(
+            purpose=purpose,
+            model=model,
+            job_id=job_id,
+            status="ok",
+            resp=resp,
+            latency_ms=latency_ms,
+        )
+        return resp
+
+    def _chat_with_schema(
+        self,
+        *,
+        messages: list[dict[str, Any]],
+        model: str,
+        purpose: str,
+        schema: type[BaseModel],
+        job_id: Optional[str],
+    ) -> BaseModel:
+        """One retry on schema mismatch, then raise. Both attempts log their
+        own ai_calls row via _request."""
+        last_err: Optional[Exception] = None
+        for attempt in (1, 2):
+            resp = self._request(
+                endpoint="/chat/completions",
+                purpose=purpose,
+                model=model,
+                job_id=job_id,
+                json_body={
+                    "model": model,
+                    "messages": messages,
+                    "response_format": {"type": "json_object"},
+                },
+            )
+            try:
+                body = resp.json()
+                content = body["choices"][0]["message"]["content"]
+                parsed = json.loads(content)
+                return schema.model_validate(parsed)
+            except (ValueError, KeyError, ValidationError) as e:
+                last_err = e
+                if attempt == 2:
+                    raise NexusSchemaError(
+                        f"invalid response after retry: {type(e).__name__}: {e}"
+                    ) from e
+        # Unreachable — the loop either returns or raises.
+        raise NexusSchemaError(f"unexpected: {last_err}")
+
+    def extract_nameplate(
+        self,
+        image_bytes: bytes,
+        *,
+        mime: str = "image/png",
+        job_id: Optional[str] = None,
+        model: str = DEFAULT_NAMEPLATE_MODEL,
+    ) -> NameplateResult:
+        b64 = base64.b64encode(image_bytes).decode("ascii")
+        messages = [
+            {"role": "system", "content": prompts.NAMEPLATE_EXTRACTION},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "Extract the four fields from this nameplate."},
+                    {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}},
+                ],
+            },
+        ]
+        result = self._chat_with_schema(
+            messages=messages,
+            model=model,
+            purpose="extract_nameplate",
+            schema=NameplateResult,
+            job_id=job_id,
+        )
+        assert isinstance(result, NameplateResult)
+        return result
+
+    def transcribe_fault(
+        self,
+        audio_bytes: bytes,
+        *,
+        filename: str = "fault.wav",
+        content_type: str = "audio/wav",
+        job_id: Optional[str] = None,
+        model: str = DEFAULT_TRANSCRIBE_MODEL,
+    ) -> str:
+        resp = self._request(
+            endpoint="/audio/transcriptions",
+            purpose="transcribe_fault",
+            model=model,
+            job_id=job_id,
+            files={"file": (filename, audio_bytes, content_type)},
+            data={"model": model},
+        )
+        try:
+            body = resp.json()
+            text = body["text"]
+            if not isinstance(text, str):
+                raise ValueError("text is not a string")
+            return text
+        except (ValueError, KeyError, json.JSONDecodeError) as e:
+            raise NexusSchemaError(f"transcription response missing text: {e}") from e
+
+    def build_checklist(
+        self,
+        section_text: str,
+        fault: str,
+        *,
+        job_id: Optional[str] = None,
+        model: str = DEFAULT_CHECKLIST_MODEL,
+    ) -> ChecklistResult:
+        user_content = (
+            f"TECHNICIAN FAULT REPORT: {fault}\n\n"
+            f"MANUAL SECTION:\n{section_text}"
+        )
+        messages = [
+            {"role": "system", "content": prompts.CHECKLIST_GENERATION},
+            {"role": "user", "content": user_content},
+        ]
+        result = self._chat_with_schema(
+            messages=messages,
+            model=model,
+            purpose="build_checklist",
+            schema=ChecklistResult,
+            job_id=job_id,
+        )
+        assert isinstance(result, ChecklistResult)
+        return result
+
+    def speak_step(
+        self,
+        text: str,
+        *,
+        voice: str = DEFAULT_TTS_VOICE,
+        job_id: Optional[str] = None,
+        model: str = DEFAULT_TTS_MODEL,
+    ) -> bytes:
+        resp = self._request(
+            endpoint="/audio/speech",
+            purpose="speak_step",
+            model=model,
+            job_id=job_id,
+            json_body={"model": model, "input": text, "voice": voice},
+        )
+        return resp.content
