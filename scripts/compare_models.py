@@ -15,8 +15,15 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 from pathlib import Path
 from typing import Any
+
+# Running `py scripts/compare_models.py` puts scripts/ on sys.path, not the
+# repo root, so `from backend import …` would miss. Prepend the repo root.
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 from dotenv import load_dotenv
 
