@@ -1,0 +1,18 @@
+[
+  {
+    "page": 1,
+    "text": "AX-200 Rotary Screw Air Compressor — Service Manual, Revision A. Document status: SUPERSEDED. Applicability: all build years. This revision has been withdrawn from active service and is retained for reference only. Technicians performing maintenance on an AX-200 unit must consult the currently approved revision that matches the unit's build year before carrying out any procedure in this document. The AX-200 is a stationary, air-cooled, single-stage rotary screw compressor rated for continuous duty at a nominal discharge pressure of 125 psig. The unit comprises an airend, a drive motor, an air-oil separator receiver, an aftercooler, and a condensate drain assembly. Model and serial identification are located on the nameplate affixed to the control cabinet door."
+  },
+  {
+    "page": 2,
+    "text": "Hazardous Energy Isolation. Before any service task is performed on the AX-200, all sources of hazardous energy shall be isolated and verified to be in a zero-energy state. The technician shall open the upstream disconnect switch at the motor control center and apply a personal lockout device and danger tag in accordance with the site's energy control program. After the disconnect is locked out, the technician shall attempt to start the compressor at the local control panel to confirm that no electrical energy remains at the drive motor. The technician shall then isolate the compressor from the plant air header by closing the downstream block valve and attaching a lockout device to that valve. Residual rotational energy in the airend shall be allowed to decay for not less than five minutes before any guard is removed."
+  },
+  {
+    "page": 3,
+    "text": "Pressure Release. After hazardous energy isolation has been completed and verified, the technician shall release all stored pneumatic pressure from the compressor before opening any pressurized component. The technician shall open the manual blowdown valve located on the air-oil separator receiver and shall observe the receiver pressure gauge until it reads zero psig. The technician shall then open the service port on the discharge line downstream of the aftercooler to confirm that no trapped pressure remains between the airend and the block valve. The blowdown valve and service port shall be left in the open position for the duration of the service task. Under no circumstance shall any fitting, cover, or line be loosened while the receiver gauge indicates a pressure greater than zero psig."
+  },
+  {
+    "page": 4,
+    "text": "Condensate Drain Procedure (Reference Only — Superseded). The AX-200 receiver accumulates liquid condensate that must be removed on a scheduled basis. Earlier production units were supplied with a manual ball-valve drain located at the lowest point of the receiver, and later production units were supplied with an electronic timer-operated solenoid drain mounted on the same tapping. Because the drain configuration varies by build year, the procedure in this revision is no longer authoritative. Technicians shall refer to the approved revision applicable to the unit's build year for the correct drain procedure, isolation requirements, and consumables list. This page is retained to document the historical scope of the AX-200 drain assembly and shall not be used as a work instruction."
+  }
+]

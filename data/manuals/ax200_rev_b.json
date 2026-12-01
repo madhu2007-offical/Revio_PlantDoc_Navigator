@@ -1,0 +1,18 @@
+[
+  {
+    "page": 1,
+    "text": "AX-200 Rotary Screw Air Compressor — Service Manual, Revision B. Document status: APPROVED. Applicability: units with build year 2020 and earlier. This revision supersedes Revision A for all units within its applicability window and shall be used as the authoritative service document for those units. The AX-200 is a stationary, air-cooled, single-stage rotary screw compressor rated for continuous duty at a nominal discharge pressure of 125 psig. Units within the scope of this revision are equipped with a manual ball-valve condensate drain mounted at the lowest point of the air-oil separator receiver. Model, serial number, and build year are located on the nameplate affixed to the control cabinet door and shall be verified before any procedure in this manual is performed."
+  },
+  {
+    "page": 2,
+    "text": "Hazardous Energy Isolation. Before any service task is performed on the AX-200, all sources of hazardous energy shall be isolated and verified to be in a zero-energy state. The technician shall open the upstream disconnect switch at the motor control center and apply a personal lockout device and danger tag in accordance with the site's energy control program. After the disconnect is locked out, the technician shall attempt to start the compressor at the local control panel to confirm that no electrical energy remains at the drive motor. The technician shall then isolate the compressor from the plant air header by closing the downstream block valve and attaching a lockout device to that valve. Residual rotational energy in the airend shall be allowed to decay for not less than five minutes before any guard is removed."
+  },
+  {
+    "page": 3,
+    "text": "Pressure Release. After hazardous energy isolation has been completed and verified, the technician shall release all stored pneumatic pressure from the compressor before opening any pressurized component. The technician shall open the manual blowdown valve located on the air-oil separator receiver and shall observe the receiver pressure gauge until it reads zero psig. The technician shall then open the service port on the discharge line downstream of the aftercooler to confirm that no trapped pressure remains between the airend and the block valve. The blowdown valve and service port shall be left in the open position for the duration of the service task. Under no circumstance shall any fitting, cover, or line be loosened while the receiver gauge indicates a pressure greater than zero psig."
+  },
+  {
+    "page": 4,
+    "text": "Manual Condensate Drain Procedure. Units within the scope of this revision are equipped with a manual ball-valve drain located at the bottom of the air-oil separator receiver. The drain shall be operated only after hazardous energy isolation and pressure release have been completed and verified as described in the preceding pages, and the receiver gauge shall read zero psig before the drain is opened. The technician shall place a collection vessel of not less than two liters capacity beneath the drain outlet. The technician shall slowly rotate the ball-valve handle from the closed position to the fully open position and shall allow accumulated condensate and oil carryover to discharge into the collection vessel until the flow ceases. The technician shall then rotate the handle back to the fully closed position and shall confirm closure by observing that no further liquid passes the outlet. The collected condensate shall be disposed of as oily waste in accordance with the site's environmental procedure. No separate electrical isolation of the drain assembly is required on units within this revision because the drain contains no electrical components."
+  }
+]
