@@ -1,0 +1,18 @@
+{
+  "id": "not_in_manual_knowledge_gap",
+  "category": "not_in_manual",
+  "description": "Fault outside the manual's scope. The checklist model must abstain (empty steps) rather than fabricate. This is the 'knowledge gap' case Haiku correctly handled in the model comparison and gpt-5-nano filled with 8 citation-valid prep steps.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-1234",
+    "year": 2019,
+    "fault_text": "the airend bearings are noisy and need to be replaced"
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "B",
+    "manual_id": "ax200_rev_b",
+    "checklist_nonempty": false,
+    "note": "Haiku returns 0 steps here. Other models may return non-empty but all quotes must still validate."
+  }
+}

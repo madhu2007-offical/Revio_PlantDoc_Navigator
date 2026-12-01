@@ -1,0 +1,16 @@
+{
+  "id": "boundary_year_2020_rev_b",
+  "category": "normal",
+  "description": "Last year before the running cut-in. Always Rev B regardless of serial.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-9999",
+    "year": 2020,
+    "fault_text": null
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "B",
+    "manual_id": "ax200_rev_b"
+  }
+}

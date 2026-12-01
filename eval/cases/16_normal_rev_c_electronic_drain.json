@@ -1,0 +1,18 @@
+{
+  "id": "normal_rev_c_electronic_drain",
+  "category": "normal",
+  "description": "Rev C unit with a fault about the electronic drain. Checklist should reference the Rev C-specific CB-7 lockout procedure, NOT the Rev B manual ball-valve procedure.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-4800",
+    "year": 2022,
+    "fault_text": "need to service the electronic drain assembly, it may be stuck"
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "C",
+    "manual_id": "ax200_rev_c",
+    "citation_coverage": 1.0,
+    "assert_any_quote_contains": "CB-7"
+  }
+}

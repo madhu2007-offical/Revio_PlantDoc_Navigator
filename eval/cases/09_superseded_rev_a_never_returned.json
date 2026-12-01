@@ -1,0 +1,17 @@
+{
+  "id": "superseded_rev_a_never_returned",
+  "category": "superseded",
+  "description": "Rev A is marked SUPERSEDED in the rules table and must never surface for any case. This case picks a 2019 unit (covered by Rev B) and asserts revision != 'A'. The global cross-case assertion (no case leaked Rev A) is reported in the summary.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-0001",
+    "year": 2019,
+    "fault_text": null
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "B",
+    "manual_id": "ax200_rev_b",
+    "assert_revision_not": "A"
+  }
+}

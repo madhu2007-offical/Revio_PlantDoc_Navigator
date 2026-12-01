@@ -1,0 +1,17 @@
+{
+  "id": "escalate_unknown_model",
+  "category": "missing",
+  "description": "Model not in the rules table must escalate; no silent fallback to anything.",
+  "inputs": {
+    "model": "MX-999",
+    "serial": "SN-0001",
+    "year": 2022,
+    "fault_text": null
+  },
+  "expected": {
+    "confirm_status": "ESCALATE",
+    "revision": null,
+    "manual_id": null,
+    "reason": "unknown_model"
+  }
+}

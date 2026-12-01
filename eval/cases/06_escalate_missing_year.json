@@ -1,0 +1,17 @@
+{
+  "id": "escalate_missing_year",
+  "category": "missing",
+  "description": "Nameplate year missing or unreadable must escalate, never guess.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-9999",
+    "year": null,
+    "fault_text": null
+  },
+  "expected": {
+    "confirm_status": "ESCALATE",
+    "revision": null,
+    "manual_id": null,
+    "reason": "missing_build_year"
+  }
+}

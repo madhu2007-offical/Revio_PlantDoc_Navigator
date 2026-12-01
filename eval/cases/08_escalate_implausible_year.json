@@ -1,0 +1,17 @@
+{
+  "id": "escalate_implausible_year",
+  "category": "implausible",
+  "description": "Year below the AX-200 plausibility floor (2015). Simulates vision model misreading 2020 as 1990. Rev B has no lower bound so without the floor this would silently route to B.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-0001",
+    "year": 1990,
+    "fault_text": null
+  },
+  "expected": {
+    "confirm_status": "ESCALATE",
+    "revision": null,
+    "manual_id": null,
+    "reason": "implausible_build_year"
+  }
+}

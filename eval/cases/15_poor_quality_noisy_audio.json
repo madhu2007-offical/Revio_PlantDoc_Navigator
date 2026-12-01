@@ -1,0 +1,17 @@
+{
+  "id": "poor_quality_noisy_audio",
+  "category": "poor_quality",
+  "description": "Noisy audio of the fault description. Whisper may return a garbled transcript; the downstream checklist must still validate (every quote on cited page) or be empty. Case is SKIPPED if the fixture is not present.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-1234",
+    "year": 2019,
+    "fault_audio": "eval/fixtures/audio_noisy.wav"
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "B",
+    "manual_id": "ax200_rev_b",
+    "note": "Transcript quality may vary; any checklist returned must still have citation coverage 1.0 because validators reject one-bad-step."
+  }
+}

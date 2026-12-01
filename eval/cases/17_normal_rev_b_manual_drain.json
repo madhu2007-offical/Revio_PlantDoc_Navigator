@@ -1,0 +1,18 @@
+{
+  "id": "normal_rev_b_manual_drain",
+  "category": "normal",
+  "description": "Rev B unit with a fault about draining condensate. Checklist should reference the Rev B manual ball-valve procedure, NOT the Rev C CB-7 lockout.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-1234",
+    "year": 2019,
+    "fault_text": "need to drain accumulated condensate from the receiver"
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "B",
+    "manual_id": "ax200_rev_b",
+    "citation_coverage": 1.0,
+    "assert_no_quote_contains": "CB-7"
+  }
+}

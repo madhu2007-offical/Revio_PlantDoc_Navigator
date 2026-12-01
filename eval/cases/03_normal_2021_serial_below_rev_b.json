@@ -1,0 +1,19 @@
+{
+  "id": "normal_2021_serial_below_rev_b",
+  "category": "normal",
+  "description": "2021 unit below the serial boundary (4399 < 4400) must route to Rev B.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-4399",
+    "year": 2021,
+    "fault_text": "compressor leaks oil, need to open the manual drain"
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "B",
+    "manual_id": "ax200_rev_b",
+    "checklist_nonempty": true,
+    "citation_coverage": 1.0,
+    "gate_compliance": true
+  }
+}

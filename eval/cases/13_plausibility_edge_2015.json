@@ -1,0 +1,16 @@
+{
+  "id": "plausibility_edge_2015",
+  "category": "normal",
+  "description": "Exactly at the AX-200 plausibility floor (2015). Inclusive boundary — must still route (to Rev B).",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-0100",
+    "year": 2015,
+    "fault_text": null
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "B",
+    "manual_id": "ax200_rev_b"
+  }
+}

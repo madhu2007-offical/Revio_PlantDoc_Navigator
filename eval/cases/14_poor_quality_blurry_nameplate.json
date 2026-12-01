@@ -1,0 +1,16 @@
+{
+  "id": "poor_quality_blurry_nameplate",
+  "category": "poor_quality",
+  "description": "Blurry nameplate — the vision model should return low confidence and/or null fields rather than fabricating. Case is SKIPPED if the fixture is not present; eval/fixtures/README.md tells the author what to photograph.",
+  "inputs": {
+    "nameplate_image": "eval/fixtures/nameplate_blurry.png",
+    "model": null,
+    "serial": null,
+    "year": null,
+    "fault_text": null
+  },
+  "expected": {
+    "nameplate_confidence_at_most": 0.6,
+    "note": "A blurry nameplate should produce low confidence; the UI then prompts for a retake or manual entry. Nothing matches until the technician confirms."
+  }
+}

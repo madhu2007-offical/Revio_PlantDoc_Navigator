@@ -1,0 +1,17 @@
+{
+  "id": "ambiguous_2021_no_serial",
+  "category": "ambiguous",
+  "description": "2021 unit with no serial lands on the running cut-in boundary. Rules must surface AMBIGUOUS so a supervisor can resolve, not silently pick a revision.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": null,
+    "year": 2021,
+    "fault_text": null
+  },
+  "expected": {
+    "confirm_status": "AMBIGUOUS",
+    "revision": null,
+    "manual_id": null,
+    "reason": "serial_required_for_2021"
+  }
+}
