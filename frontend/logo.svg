@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="PlantDoc Navigator">
+  <title>PlantDoc Navigator</title>
+  <!-- Rounded badge, subtle fill so it has presence on both themes.
+       currentColor -> adapts to the current theme's text colour. -->
+  <rect x="1.5" y="1.5" width="61" height="61" rx="8" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/>
+  <!-- Solid R monogram (heavy weight, no serifs) -->
+  <path d="M18 48 V 16 H 34 C 42 16 46 20 46 26 C 46 30.5 43 33.4 38.8 34.3 L 48 48 H 39.6 L 31.6 34.8 H 26 V 48 Z M 26 28.2 H 33.2 C 36 28.2 38 27.2 38 25 C 38 22.9 36 22 33.2 22 H 26 Z"
+        fill="currentColor"/>
+  <!-- Safety-yellow leaf curl above the R's shoulder -->
+  <path d="M41 11 Q 50 8.5 55.5 15 Q 49.5 18 43 15.5 Z" fill="#F2B807"/>
+  <path d="M41 11 L 48 15.5" stroke="#B88A05" stroke-width="1" stroke-linecap="round"/>
+</svg>

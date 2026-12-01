@@ -10,6 +10,37 @@ const state = {
   jobId: null,
 };
 
+// ---------- Theme switch (shared with landing) ---------------------------
+(function () {
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll("[data-theme-set]");
+  function activeTheme() {
+    var set = root.dataset.theme;
+    if (set === "light" || set === "dark") return set;
+    try {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch (e) { return "light"; }
+  }
+  function sync() {
+    var cur = activeTheme();
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.themeSet === cur ? "true" : "false");
+    });
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var next = b.dataset.themeSet;
+      root.dataset.theme = next;
+      try { localStorage.setItem("plantdoc-theme", next); } catch (e) {}
+      sync();
+    });
+  });
+  sync();
+  try {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", sync);
+  } catch (e) {}
+})();
+
 // ---------- view helpers ---------------------------------------------------
 
 function show(id) {
@@ -243,9 +274,13 @@ function renderGate(s) {
 
 document.getElementById("gate-confirm").addEventListener("click", async () => {
   const btn = document.getElementById("gate-confirm");
+  const screen = document.getElementById("screen-gate");
   btn.disabled = true;
   btn.textContent = "Confirming…";
   setStatus("screen-gate", "Recording confirmation…", "pending");
+  // Gate release — a human confirmed, so the lock opens. The CSS keyframe
+  // runs once; we strip the class after it finishes.
+  screen.classList.add("is-releasing");
   try {
     // Attestation: a verbatim excerpt of the gate text the technician read,
     // stored in gate_events for audit.
@@ -256,6 +291,8 @@ document.getElementById("gate-confirm").addEventListener("click", async () => {
     btn.disabled = false;
     btn.textContent = "I have completed this step";
     setStatus("screen-gate", "Gate confirm failed: " + errText(err), "error");
+  } finally {
+    setTimeout(() => screen.classList.remove("is-releasing"), 500);
   }
 });
 

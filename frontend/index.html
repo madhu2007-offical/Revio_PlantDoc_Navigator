@@ -3,21 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
   <title>PlantDoc Navigator — maintenance procedures with safety gates</title>
   <meta name="description" content="PlantDoc Navigator matches a machine to the correct manual revision and enforces the safety gates in code. A capstone prototype — never operates equipment.">
+
+  <!-- Early inline theme script: apply saved theme before paint so there
+       is no flash of the wrong theme. Guarded in try/catch. -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("plantdoc-theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch (e) { /* no-op */ }
+    })();
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
 </head>
 <body class="landing">
 
 <header class="site-nav">
   <div class="container nav-row">
-    <a class="brand" href="/">
-      <!-- SVG slot: drop a logo.svg here to replace the raster. -->
-      <img class="brand__logo" src="/logo.jpg" alt="" width="40" height="40">
+    <a class="brand" href="/" aria-label="PlantDoc Navigator — home">
+      <img class="brand__logo" src="/logo.svg" alt="PlantDoc Navigator" width="40" height="40">
       <span class="brand__wordmark">
         <span class="brand__kicker">REVIO</span>
         <span class="brand__name">PlantDoc Navigator</span>
@@ -25,11 +36,19 @@
     </a>
     <nav class="nav-links" aria-label="On this page">
       <a href="#evidence">Evidence</a>
+      <a href="#revision-problem">The revision problem</a>
       <a href="#provide">What it does</a>
-      <a href="#how">How it works</a>
+      <a href="#how-step">How a step is proved</a>
+      <a href="#model-finding">What the model got wrong</a>
       <a href="#gate">The gate</a>
     </nav>
-    <a class="cta" href="/app">Open the app →</a>
+    <div class="nav-actions">
+      <div class="theme-switch" role="group" aria-label="Interface theme">
+        <button type="button" data-theme-set="dark" aria-pressed="false">Plant floor</button>
+        <button type="button" data-theme-set="light" aria-pressed="true">Printed manual</button>
+      </div>
+      <a class="cta cta--primary" href="/app">Open the app →</a>
+    </div>
   </div>
 </header>
 
@@ -44,40 +63,30 @@
       <p class="sub">The technician photographs the nameplate, speaks the fault, and works a checklist in which every step quotes the manual and every safety gate is enforced by code, not advice.</p>
       <div class="hero-actions">
         <a class="cta cta--primary" href="/app">Open the app</a>
-        <a class="cta cta--ghost" href="#how">See how it works</a>
+        <a class="cta cta--ghost" href="#revision-problem">See how it works</a>
       </div>
     </div>
 
-    <!-- Danger tag — the hero element.  Real gate text from Rev B page 2. -->
-    <aside class="tag" aria-label="Lockout tag example">
-      <span class="tag__hole" aria-hidden="true"></span>
-      <span class="tag__tie" aria-hidden="true"></span>
-      <div class="tag__header">
-        <span class="tag__header-kicker">LOCKOUT / TAGOUT</span>
-        <strong class="tag__title">DO NOT OPERATE</strong>
+    <!-- Nameplate scan — the product working, not an illustration of it.
+         A scan line sweeps the plate; fields populate in sequence as they
+         are read. Pauses on hover. -->
+    <figure class="nameplate" aria-label="Simulated nameplate extraction — a scan line sweeps the plate and the fields populate in sequence">
+      <div class="nameplate__header">
+        <span class="nameplate__eyebrow">NAMEPLATE · PLATE-01 CAPTURE</span>
+        <span class="nameplate__badge">LIVE</span>
       </div>
-      <div class="tag__body">
-        <p class="tag__quote">The technician shall open the upstream disconnect switch at the motor control center and apply a personal lockout device and danger tag in accordance with the site's energy control program.</p>
-        <dl class="tag__meta">
-          <div>
-            <dt>Procedure</dt>
-            <dd>Hazardous Energy Isolation</dd>
-          </div>
-          <div>
-            <dt>Source</dt>
-            <dd><span class="mono">ax200_rev_b · page 2</span></dd>
-          </div>
-          <div>
-            <dt>Enforced in</dt>
-            <dd><span class="mono">backend/gates.py</span></dd>
-          </div>
-        </dl>
+      <dl class="nameplate__fields">
+        <div class="nameplate__row"><dt>Model</dt><dd data-value="AX-200"></dd></div>
+        <div class="nameplate__row"><dt>Serial</dt><dd data-value="SN 4471-C"></dd></div>
+        <div class="nameplate__row"><dt>Year</dt><dd data-value="2022"></dd></div>
+        <div class="nameplate__row"><dt>Confidence</dt><dd data-value="0.94"></dd></div>
+      </dl>
+      <div class="nameplate__footer">
+        <span>Vision · claude-haiku-5-5</span>
+        <span>→ ax200_rev_c</span>
       </div>
-      <div class="tag__footer">
-        <span class="mono">GATE 1 / 3</span>
-        <span class="mono">LOCK #04</span>
-      </div>
-    </aside>
+      <div class="nameplate__scan" aria-hidden="true"></div>
+    </figure>
   </div>
 </section>
 
@@ -94,7 +103,7 @@
       <li class="metric">
         <span class="metric__value mono">17</span>
         <span class="metric__label">end-to-end test cases run against the live server</span>
-        <a class="chip" href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator/tree/main/eval/results" title="Opens the eval results directory on GitHub">eval/results · run 2026-12-01</a>
+        <a class="chip" href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator/tree/main/eval/results">eval/results · run 2026-12-01</a>
       </li>
       <li class="metric">
         <span class="metric__value mono">12 / 12</span>
@@ -120,6 +129,46 @@
   </div>
 </section>
 
+<!-- The revision problem ------------------------------------------------>
+<section id="revision-problem" class="section revision-problem">
+  <div class="container">
+    <p class="eyebrow">The revision problem</p>
+    <h2 class="section-title">Same machine, two build years, materially different procedures.</h2>
+    <p class="section-lede">An AX-200 built in 2019 and one built in 2022 look the same. Their drain assemblies do not. Matching the first to Rev B is right. Matching the second to Rev B misses an electrical isolation.</p>
+
+    <div class="fork" aria-label="Revision routing diagram">
+      <div class="fork__row">
+        <div class="fork__year mono">2019</div>
+        <div class="fork__rev">
+          <span class="fork__rev-arrow" aria-hidden="true">──→</span>
+          <div class="fork__rev-card">
+            <div class="fork__rev-kicker">Revision B · approved</div>
+            <div class="fork__rev-name">Manual ball valve drain</div>
+          </div>
+        </div>
+        <div class="fork__procedure">
+          <div class="fork__procedure-label">Isolation requirement</div>
+          <p class="fork__procedure-text">Lock out the main disconnect. Open the <em>manual ball valve</em> at the bottom of the receiver after pressure release.</p>
+        </div>
+      </div>
+      <div class="fork__row">
+        <div class="fork__year mono">2022</div>
+        <div class="fork__rev">
+          <span class="fork__rev-arrow" aria-hidden="true">──→</span>
+          <div class="fork__rev-card">
+            <div class="fork__rev-kicker">Revision C · approved</div>
+            <div class="fork__rev-name">Automatic electronic drain</div>
+          </div>
+        </div>
+        <div class="fork__procedure">
+          <div class="fork__procedure-label">Isolation requirement</div>
+          <p class="fork__procedure-text">Lock out the main disconnect <em>and</em> <em>breaker CB-7</em> on the 24 VDC drain control circuit — the main disconnect does not kill it.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- Provide ------------------------------------------------------------->
 <section id="provide" class="section provide">
   <div class="container">
@@ -130,19 +179,19 @@
       <article class="plate">
         <span class="plate__ref mono">PLATE-01 / CAPTURE</span>
         <h3 class="plate__title">Reads the nameplate without guessing</h3>
-        <p class="plate__text">A Nexus vision model extracts model, serial and build year as JSON with a confidence value. If a field is unreadable it is null — downstream routing treats null as a reason to ask a human, and treats a wrong year as a safe match.</p>
+        <p class="plate__text">A Nexus vision model extracts model, serial and build year as JSON with a confidence value. If a field is unreadable it is null — downstream routing treats null as a reason to ask a human.</p>
       </article>
 
       <article class="plate">
         <span class="plate__ref mono">PLATE-02 / MATCH</span>
         <h3 class="plate__title">Picks the revision in code, not in a prompt</h3>
-        <p class="plate__text">Rules on model and year return <span class="mono">MATCH</span>, <span class="mono">AMBIGUOUS</span> or <span class="mono">ESCALATE</span>. Superseded revisions are filtered out before the year check. The 2021 production cut-in is resolved by serial, or escalates when the serial is illegible.</p>
+        <p class="plate__text">Rules on model and year return <span class="mono">MATCH</span>, <span class="mono">AMBIGUOUS</span> or <span class="mono">ESCALATE</span>. Superseded revisions are filtered out before the year check. The 2021 production cut-in is resolved by serial.</p>
       </article>
 
       <article class="plate">
         <span class="plate__ref mono">PLATE-03 / GATE</span>
         <h3 class="plate__title">Three safety steps enforced by a state machine</h3>
-        <p class="plate__text"><span class="mono">Isolate</span> → <span class="mono">Release</span> → <span class="mono">Verify zero energy</span>. The API response omits later steps entirely until each gate is confirmed. A spoken "skip it, I've done it" has no path — the server never trusted the text.</p>
+        <p class="plate__text"><span class="mono">Isolate</span> → <span class="mono">Release</span> → <span class="mono">Verify zero energy</span>. The API response omits later steps entirely until each gate is confirmed. A spoken "skip it" has no path — the server never trusted the text.</p>
       </article>
 
       <article class="plate">
@@ -154,29 +203,203 @@
   </div>
 </section>
 
-<!-- Unique ------------------------------------------------------------->
-<section class="section unique">
-  <div class="container unique-grid">
-    <div class="unique-lede">
-      <p class="eyebrow">Why it exists</p>
-      <h2 class="section-title">The risk is not finding a manual. It's following the wrong revision, or skipping a safety step.</h2>
-      <p class="section-lede">Generic chat answers do not say which manual they came from and do not check safety prerequisites. PlantDoc enforces both in code and logs the proof.</p>
+<!-- How a step is proved ------------------------------------------------>
+<section id="how-step" class="section how-step">
+  <div class="container">
+    <p class="eyebrow">How a step is proved</p>
+    <h2 class="section-title">Every step points back to the sentence it came from.</h2>
+    <p class="section-lede">Hover the step. A hairline is drawn from the step to the exact paragraph on the manual page that backs it — and that sentence highlights. Code verifies the match before the step is shown; if the quote isn't on the page, the whole checklist is rejected.</p>
+
+    <div class="trace" tabindex="0" aria-label="A checklist step traces back to its cited manual page">
+      <div class="trace__step">
+        <p class="trace__step-text">Open the manual blowdown valve and observe zero psig.</p>
+        <p class="trace__step-page">cites page 3 · ax200_rev_b</p>
+      </div>
+      <div class="trace__link" aria-hidden="true">
+        <svg viewBox="0 0 48 60" preserveAspectRatio="none">
+          <path d="M 2 30 C 18 30, 30 30, 46 30" />
+        </svg>
+      </div>
+      <article class="trace__page">
+        <span class="trace__page-ref mono">page 3 · ax200_rev_b</span>
+        <h3 class="trace__page-title">Pressure Release</h3>
+        <p class="trace__page-body">After hazardous energy isolation has been completed and verified, the technician shall release all stored pneumatic pressure from the compressor before opening any pressurized component. <mark>The technician shall open the manual blowdown valve located on the air-oil separator receiver and shall observe the receiver pressure gauge until it reads zero psig.</mark></p>
+      </article>
     </div>
-    <ol class="unique-points">
-      <li><span class="mono">01.</span> Matching is pure Python. No model decides which revision applies.</li>
-      <li><span class="mono">02.</span> Every step cites a page and quotes that page verbatim.</li>
-      <li><span class="mono">03.</span> Superseded revisions are blocked from retrieval before the year check.</li>
-      <li><span class="mono">04.</span> Safety gates are state-machine transitions, not text the model emits.</li>
-      <li><span class="mono">05.</span> External text — nameplate, transcript, manual — is wrapped as data, never instruction.</li>
-      <li><span class="mono">06.</span> Calling the API directly cannot reach a locked step. The UI is not a security boundary.</li>
-    </ol>
+  </div>
+</section>
+
+<!-- What the model got wrong ------------------------------------------->
+<section id="model-finding" class="section finding-section">
+  <div class="container">
+    <p class="eyebrow">What the model got wrong</p>
+    <h2 class="section-title">Citation validity does not imply relevance.</h2>
+    <p class="section-lede">We compared two Nexus models on the same three fixtures. Both returned 100% quote-valid output. The interesting case was the one the manual did not cover.</p>
+
+    <div class="finding-grid">
+      <article class="finding">
+        <div class="finding__kicker">claude-haiku-5-5</div>
+        <div class="finding__big"><em>0</em> steps</div>
+        <p class="finding__caption">on the airend-bearing fault, which the Rev B pages we fed in do not cover. Haiku abstained — the correct answer when the manual has nothing to say.</p>
+      </article>
+      <article class="finding">
+        <div class="finding__kicker">gpt-5-nano</div>
+        <div class="finding__big"><em class="wrong">8</em> steps</div>
+        <p class="finding__caption">on the same fixture. All eight quotes validated against real manual pages. None of them addressed the bearing fault — they were isolation and pressure-release prep.</p>
+      </article>
+    </div>
+
+    <p class="finding__verdict">
+      Our validator checks citations, not relevance. A model that is <strong>citation-perfect and off-topic</strong> would still pass. We chose the model that abstains.
+      <span class="chip" style="margin-left:8px;"><a href="https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator/blob/main/AI_USAGE.md">AI_USAGE.md</a></span>
+    </p>
   </div>
 </section>
 
 <div class="hazard" role="presentation"></div>
 
-<!-- How ------------------------------------------------------------->
-<section id="how" class="section how">
+<!-- Architecture ------------------------------------------------------->
+<section id="architecture" class="section architecture">
+  <div class="container">
+    <p class="eyebrow">Architecture</p>
+    <h2 class="section-title">Where decisions live.</h2>
+    <p class="section-lede">Every routing, gate-advance and quote-check decision lives in Python — the model is only trusted for extraction, transcription, generation and speech.</p>
+
+    <div class="arch">
+      <section class="arch__layer">
+        <div class="arch__layer-head">
+          <div class="arch__layer-name">Browser · mobile-first web app</div>
+          <span class="arch__kind code">no API key here</span>
+        </div>
+        <p class="arch__note">Renders the six screens. Renders gate text with textContent only — never innerHTML. No AI runs in the browser.</p>
+      </section>
+
+      <section class="arch__layer">
+        <div class="arch__layer-head">
+          <div class="arch__layer-name">Backend · FastAPI</div>
+          <span class="arch__kind code">decisions in code</span>
+        </div>
+        <ul class="arch__modules">
+          <li>rules.match()</li>
+          <li>gates.GateMachine</li>
+          <li>validators.validate_checklist()</li>
+          <li>sanitizer.wrap_pages()</li>
+          <li>db.ai_calls</li>
+          <li>nexus.NexusClient</li>
+        </ul>
+        <p class="arch__note">Holds the Nexus key. The only module that calls Nexus is <span class="mono">nexus.py</span>.</p>
+      </section>
+
+      <section class="arch__layer">
+        <div class="arch__layer-head">
+          <div class="arch__layer-name">Nexus AI Platform</div>
+          <span class="arch__kind model">model-serviced</span>
+        </div>
+        <ul class="arch__modules">
+          <li>claude-haiku-5-5 · vision + checklist</li>
+          <li>whisper-1 · transcription</li>
+          <li>polly-standard · speech</li>
+        </ul>
+        <p class="arch__note">Pydantic schemas gate every response. Invalid output retries once, then raises <span class="mono">NexusSchemaError</span>.</p>
+      </section>
+    </div>
+  </div>
+</section>
+
+<!-- Built with ---------------------------------------------------------->
+<section id="built-with" class="section built-with">
+  <div class="container">
+    <p class="eyebrow">Built with</p>
+    <h2 class="section-title">Four Nexus models, one per modality.</h2>
+    <p class="section-lede">The deployed app talks only to Nexus. Each default is overridable via its own env var.</p>
+
+    <table class="models">
+      <thead>
+        <tr>
+          <th>Purpose</th>
+          <th>Model</th>
+          <th>Endpoint</th>
+          <th>Why</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Nameplate → JSON</td>
+          <td class="mono">claude-haiku-5-5</td>
+          <td class="mono">/chat/completions</td>
+          <td>Vision-capable and probe-confirmed; abstains on faults the manual doesn't cover.</td>
+        </tr>
+        <tr>
+          <td>Voice → fault text</td>
+          <td class="mono">whisper-1</td>
+          <td class="mono">/audio/transcriptions</td>
+          <td>Only transcription model exposed on this Nexus key.</td>
+        </tr>
+        <tr>
+          <td>Section → checklist JSON</td>
+          <td class="mono">claude-haiku-5-5</td>
+          <td class="mono">/chat/completions</td>
+          <td>3.4× cheaper and 5.5× fewer latency seconds than gpt-5-nano in comparison; returns 0 steps rather than fabricate.</td>
+        </tr>
+        <tr>
+          <td>Step → audio</td>
+          <td class="mono">polly-standard</td>
+          <td class="mono">/audio/speech</td>
+          <td>Returns ID3-tagged MP3 that feeds an <code>&lt;audio&gt;</code> tag directly.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- The gate (release animation) ---------------------------------------->
+<section id="gate" class="section gate-demo">
+  <div class="container gate-demo-grid">
+    <div class="gate-demo-copy">
+      <p class="eyebrow">The gate, verbatim</p>
+      <h2 class="section-title">A human confirmed, so the lock opened.</h2>
+      <p class="section-lede">Press the release and watch the padlock shackle open and the danger tag swing on its tie. In the app, the same motion plays when a technician confirms a gate — the one animation that encodes the real state change this system is about.</p>
+
+      <dl class="gate-meta">
+        <div><dt>Matched revision</dt><dd><span class="mono">ax200_rev_b · Rev B</span></dd></div>
+        <div><dt>Current gate</dt><dd>Gate 2 — Pressure Release</dd></div>
+        <div><dt>Backend contract</dt><dd><span class="mono">accessible_payload()</span></dd></div>
+      </dl>
+
+      <button type="button" class="gate-release-btn" data-gate-release>Release this gate →</button>
+    </div>
+
+    <div class="gate-wrap">
+      <aside class="tag tag--demo" aria-label="Pressure-release gate example">
+        <!-- Padlock sits on top of the tag; opens when the release fires. -->
+        <svg class="padlock" viewBox="0 0 40 50" aria-hidden="true">
+          <path class="padlock__shackle" d="M10 24 V14 a10 10 0 0 1 20 0 V24"/>
+          <rect class="padlock__body" x="6" y="22" width="28" height="22" rx="3"/>
+        </svg>
+        <span class="tag__hole" aria-hidden="true"></span>
+        <span class="tag__tie" aria-hidden="true"></span>
+        <div class="tag__header">
+          <span class="tag__header-kicker">PRESSURE HAZARD</span>
+          <strong class="tag__title">DO NOT OPERATE</strong>
+        </div>
+        <div class="tag__body">
+          <p class="tag__quote">The technician shall open the manual blowdown valve located on the air-oil separator receiver and shall observe the receiver pressure gauge until it reads zero psig.</p>
+          <dl class="tag__meta">
+            <div><dt>Procedure</dt><dd>Pressure Release</dd></div>
+            <div><dt>Source</dt><dd><span class="mono">ax200_rev_b · page 3</span></dd></div>
+          </dl>
+        </div>
+        <div class="tag__footer">
+          <span class="mono">GATE 2 / 3</span>
+          <span class="mono">LOCK #07</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- Workflow ------------------------------------------------------------>
+<section id="workflow" class="section how">
   <div class="container">
     <p class="eyebrow">Workflow</p>
     <h2 class="section-title">Four stages, in order.</h2>
@@ -185,7 +408,7 @@
       <li class="placard">
         <span class="placard__ref mono">§01 / CAPTURE</span>
         <h3 class="placard__title">Photo and voice</h3>
-        <p class="placard__text">Technician photographs the nameplate and speaks the fault. Text is always available as fallback — not hidden behind a mic failure.</p>
+        <p class="placard__text">Technician photographs the nameplate and speaks the fault. Text is always available as a fallback — not hidden behind a mic failure.</p>
       </li>
       <li class="placard">
         <span class="placard__ref mono">§02 / MATCH</span>
@@ -206,51 +429,13 @@
   </div>
 </section>
 
-<!-- Gate demo ------------------------------------------------------------->
-<section id="gate" class="section gate-demo">
-  <div class="container gate-demo-grid">
-    <div class="gate-demo-copy">
-      <p class="eyebrow">The gate, verbatim</p>
-      <h2 class="section-title">The checklist step reads from the manual — unchanged.</h2>
-      <p class="section-lede">Paraphrasing a safety step is where generic assistants go wrong. PlantDoc renders the gate text verbatim from the matched manual, cites its page, and will not release the next step until the technician has confirmed this one.</p>
-
-      <dl class="gate-meta">
-        <div><dt>Matched revision</dt><dd><span class="mono">ax200_rev_b · Rev B</span></dd></div>
-        <div><dt>Current gate</dt><dd>Gate 2 — Pressure Release</dd></div>
-        <div><dt>Backend contract</dt><dd><span class="mono">accessible_payload()</span></dd></div>
-      </dl>
-    </div>
-
-    <aside class="tag tag--demo" aria-label="Pressure-release gate example">
-      <span class="tag__hole" aria-hidden="true"></span>
-      <span class="tag__tie" aria-hidden="true"></span>
-      <div class="tag__header">
-        <span class="tag__header-kicker">PRESSURE HAZARD</span>
-        <strong class="tag__title">DO NOT OPERATE</strong>
-      </div>
-      <div class="tag__body">
-        <p class="tag__quote">The technician shall open the manual blowdown valve located on the air-oil separator receiver and shall observe the receiver pressure gauge until it reads zero psig.</p>
-        <dl class="tag__meta">
-          <div><dt>Procedure</dt><dd>Pressure Release</dd></div>
-          <div><dt>Source</dt><dd><span class="mono">ax200_rev_b · page 3</span></dd></div>
-        </dl>
-      </div>
-      <div class="tag__footer">
-        <span class="mono">GATE 2 / 3</span>
-        <span class="mono">LOCK #07</span>
-      </div>
-    </aside>
-  </div>
-</section>
-
 <div class="hazard" role="presentation"></div>
 
 <!-- Footer ------------------------------------------------------------->
 <footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <!-- SVG slot in the footer, same as the nav. -->
-      <img class="brand__logo" src="/logo.jpg" alt="" width="36" height="36">
+      <img class="brand__logo" src="/logo.svg" alt="PlantDoc Navigator" width="36" height="36">
       <div class="footer-brand__text">
         <span class="brand__kicker">REVIO</span>
         <span class="brand__name">PlantDoc Navigator</span>
@@ -269,6 +454,80 @@
     </p>
   </div>
 </footer>
+
+<!-- Landing-page JS: theme switch, fork-row reveal fallback, gate release. -->
+<script>
+(function () {
+  "use strict";
+
+  // ----- Theme switch ----------------------------------------------------
+  var root = document.documentElement;
+  var buttons = document.querySelectorAll("[data-theme-set]");
+
+  function activeTheme() {
+    var set = root.dataset.theme;
+    if (set === "light" || set === "dark") return set;
+    try {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch (e) { return "light"; }
+  }
+
+  function syncButtons() {
+    var cur = activeTheme();
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.themeSet === cur ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var next = b.dataset.themeSet;
+      root.dataset.theme = next;
+      try { localStorage.setItem("plantdoc-theme", next); } catch (e) {}
+      syncButtons();
+    });
+  });
+
+  syncButtons();
+  try {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncButtons);
+  } catch (e) {}
+
+  // ----- Fork row reveal (IntersectionObserver fallback for browsers
+  // without animation-timeline support). The rows are already visible at
+  // 0.55 opacity so no-JS viewers still see them. --------------------------
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add("in-view");
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.3 });
+    document.querySelectorAll(".fork__row").forEach(function (r) { io.observe(r); });
+  } else {
+    document.querySelectorAll(".fork__row").forEach(function (r) { r.classList.add("in-view"); });
+  }
+
+  // ----- Gate release demo ----------------------------------------------
+  var releaseBtn = document.querySelector("[data-gate-release]");
+  if (releaseBtn) {
+    var container = releaseBtn.closest(".gate-demo-grid");
+    releaseBtn.addEventListener("click", function () {
+      if (!container) return;
+      container.classList.add("is-released");
+      releaseBtn.disabled = true;
+      releaseBtn.textContent = "Gate released ✓";
+      setTimeout(function () {
+        container.classList.remove("is-released");
+        releaseBtn.disabled = false;
+        releaseBtn.textContent = "Release this gate →";
+      }, 3200);
+    });
+  }
+})();
+</script>
 
 </body>
 </html>

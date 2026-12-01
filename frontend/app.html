@@ -2,25 +2,42 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <meta name="color-scheme" content="dark">
+  <!-- maximum-scale removed intentionally: pinch-zoom matters for reading
+       safety text in a noisy plant. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PlantDoc Navigator · App</title>
+
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("plantdoc-theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
 </head>
 <body class="app">
 <header class="app-header">
-  <a class="brand" href="/">
-    <!-- SVG slot: drop a logo.svg here to replace the raster. -->
-    <img class="brand__logo" src="/logo.jpg" alt="" width="36" height="36">
+  <a class="brand" href="/" aria-label="PlantDoc Navigator — home">
+    <img class="brand__logo" src="/logo.svg" alt="PlantDoc Navigator" width="36" height="36">
     <span class="brand__wordmark">
       <span class="brand__kicker">REVIO</span>
       <span class="brand__name">PlantDoc Navigator</span>
     </span>
   </a>
-  <button id="nav-supervisor" class="link-button">Supervisor</button>
+  <div class="nav-actions">
+    <div class="theme-switch" role="group" aria-label="Interface theme">
+      <button type="button" data-theme-set="dark" aria-pressed="false">Plant floor</button>
+      <button type="button" data-theme-set="light" aria-pressed="true">Printed manual</button>
+    </div>
+    <button id="nav-supervisor" class="link-button">Supervisor</button>
+  </div>
 </header>
 <div class="hazard" role="presentation"></div>
 
