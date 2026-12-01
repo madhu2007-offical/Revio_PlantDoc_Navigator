@@ -62,8 +62,51 @@ def test_boundary_year_2020_matches_rev_b():
     assert r.revision == "B"
 
 
-def test_boundary_year_2021_matches_rev_c():
+def test_year_2021_without_serial_is_ambiguous():
+    # Running cut-in boundary: without a serial, we can't tell B from C.
     r = match("AX-200", 2021)
+    assert r.status is RouteStatus.AMBIGUOUS
+    assert r.reason == "serial_required_for_2021"
+    assert r.manual_id is None
+
+
+def test_year_2021_with_serial_below_4400_matches_rev_b():
+    r = match("AX-200", 2021, serial="SN-4399")
+    assert r.status is RouteStatus.MATCH
+    assert r.revision == "B"
+    assert r.manual_id == "ax200_rev_b"
+
+
+def test_year_2021_with_serial_at_threshold_matches_rev_c():
+    # 4400 is inclusive on the "at or above" side.
+    r = match("AX-200", 2021, serial="SN-4400")
+    assert r.status is RouteStatus.MATCH
+    assert r.revision == "C"
+    assert r.manual_id == "ax200_rev_c"
+
+
+def test_year_2021_with_serial_above_threshold_matches_rev_c():
+    r = match("AX-200", 2021, serial="SN-4471-C")
+    assert r.status is RouteStatus.MATCH
+    assert r.revision == "C"
+
+
+def test_year_2021_with_unparseable_serial_is_ambiguous():
+    # Serial exists as a string but contains no readable number — treated
+    # same as a missing serial, so the operator sees the same escalation.
+    r = match("AX-200", 2021, serial="SN-illegible")
+    assert r.status is RouteStatus.AMBIGUOUS
+    assert r.reason == "serial_required_for_2021"
+
+
+def test_year_2020_still_matches_rev_b_without_serial():
+    r = match("AX-200", 2020)
+    assert r.status is RouteStatus.MATCH
+    assert r.revision == "B"
+
+
+def test_year_2022_still_matches_rev_c_without_serial():
+    r = match("AX-200", 2022)
     assert r.status is RouteStatus.MATCH
     assert r.revision == "C"
 

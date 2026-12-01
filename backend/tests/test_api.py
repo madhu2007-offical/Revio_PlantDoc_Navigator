@@ -225,6 +225,30 @@ def test_confirm_implausible_year_escalates(client):
     assert body["reason"] == "implausible_build_year"
 
 
+def test_confirm_2021_without_serial_is_ambiguous(client):
+    # Running-cut-in boundary: the API must surface AMBIGUOUS, not silently
+    # pick a revision. The frontend branches on this value to stop the flow.
+    job_id = client.post("/api/jobs").json()["job_id"]
+    r = client.post(f"/api/jobs/{job_id}/confirm",
+                    json={"model": "AX-200", "serial": None, "year": 2021})
+    body = r.json()
+    assert body["status"] == "AMBIGUOUS"
+    assert body["reason"] == "serial_required_for_2021"
+    assert body["manual_id"] is None
+
+
+def test_confirm_2021_with_serial_routes_cleanly(client):
+    job_id_lo = client.post("/api/jobs").json()["job_id"]
+    r = client.post(f"/api/jobs/{job_id_lo}/confirm",
+                    json={"model": "AX-200", "serial": "SN-4399", "year": 2021})
+    assert r.json()["revision"] == "B"
+
+    job_id_hi = client.post("/api/jobs").json()["job_id"]
+    r = client.post(f"/api/jobs/{job_id_hi}/confirm",
+                    json={"model": "AX-200", "serial": "SN-4471-C", "year": 2021})
+    assert r.json()["revision"] == "C"
+
+
 def test_fault_before_confirm_returns_409(client):
     job_id = client.post("/api/jobs").json()["job_id"]
     r = client.post(f"/api/jobs/{job_id}/fault", data={"text": "leak"})

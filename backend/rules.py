@@ -1,5 +1,6 @@
 """Deterministic machine-to-manual routing. No AI, no guessing."""
 
+import re
 from dataclasses import dataclass
 from enum import Enum
 from typing import Optional
@@ -33,15 +34,43 @@ class RevisionRule:
         return True
 
 
-# Boundary rule for AX-200: Rev B's manual drain covers build years up to and
-# including 2020; Rev C's electronic drain covers 2021 onward. The boundary
-# falls BETWEEN 2020 and 2021 — no overlap, no gap — so a unit built in 2020
-# routes to B and a unit built in 2021 routes to C, deterministically.
+# AX-200 boundary: the drain assembly was swapped as a running cut-in during
+# 2021. Rev B's year range therefore extends through 2021 (so both B and C
+# claim 2021) and the SERIAL_SPLITS table below picks which one applies for
+# any given 2021 unit: serial < 4400 -> Rev B, serial >= 4400 -> Rev C.
+# A 2021 unit with no legible serial routes to AMBIGUOUS, by design.
+# Years outside 2021 are decided by year alone, no serial required.
 RULES: tuple[RevisionRule, ...] = (
     RevisionRule("ax200_rev_a", "AX-200", "A", RevisionStatus.SUPERSEDED, None, None),
-    RevisionRule("ax200_rev_b", "AX-200", "B", RevisionStatus.APPROVED, None, 2020),
+    RevisionRule("ax200_rev_b", "AX-200", "B", RevisionStatus.APPROVED, None, 2021),
     RevisionRule("ax200_rev_c", "AX-200", "C", RevisionStatus.APPROVED, 2021, None),
 )
+
+
+# Serial-split table: {model: (year, threshold, below_revision, at_or_above_revision)}
+# Consulted only when year-matching alone returns more than one candidate,
+# i.e. at a running-cut-in boundary. Serial is parsed with _parse_serial.
+SERIAL_SPLITS: dict[str, tuple[int, int, str, str]] = {
+    "AX-200": (2021, 4400, "B", "C"),
+}
+
+
+_SERIAL_DIGITS = re.compile(r"(\d{3,})")
+
+
+def _parse_serial(serial: Optional[str]) -> Optional[int]:
+    """Extract the first run of 3+ digits from a serial string, as int.
+    Returns None for None, empty, or no digit run — those all mean
+    'unparseable', which escalates to AMBIGUOUS at a split boundary."""
+    if serial is None:
+        return None
+    m = _SERIAL_DIGITS.search(serial)
+    if m is None:
+        return None
+    try:
+        return int(m.group(1))
+    except ValueError:
+        return None
 
 
 # Plausibility floors sit on the MODEL, not any single revision. Rev B has no
@@ -66,17 +95,24 @@ class RouteResult:
 def match(
     model: str,
     year: Optional[int],
+    serial: Optional[str] = None,
     rules: tuple[RevisionRule, ...] = RULES,
     floors: dict[str, int] = PLAUSIBILITY_FLOORS,
+    splits: dict[str, tuple[int, int, str, str]] = SERIAL_SPLITS,
 ) -> RouteResult:
-    """Route (model, year) to exactly one approved revision.
+    """Route (model, year, serial) to exactly one approved revision.
 
-    MATCH      — one approved revision covers (model, year).
-    AMBIGUOUS  — two or more approved revisions cover it; rules table has an
-                 overlap a human must resolve.
+    MATCH      — one approved revision covers it.
+    AMBIGUOUS  — two or more approved revisions cover it, and either no
+                 serial-split rule applies or the serial is unparseable.
     ESCALATE   — year missing, year below the model's plausibility floor,
                  model unknown, or no approved revision covers the year.
                  Never guess.
+
+    Serial is only consulted when the year alone yields more than one
+    approved candidate (a production-cut-in boundary). All other years
+    decide on year alone, so callers that don't know the serial still get
+    a correct MATCH outside the boundary year.
     """
     if year is None:
         return RouteResult(RouteStatus.ESCALATE, reason="missing_build_year")
@@ -101,12 +137,36 @@ def match(
     candidates = [r for r in approved if r.applies_to(year)]
     if not candidates:
         return RouteResult(RouteStatus.ESCALATE, reason="year_out_of_range")
+
     if len(candidates) > 1:
+        split = splits.get(model)
+        if split is not None and split[0] == year:
+            _, threshold, below_rev, atabove_rev = split
+            serial_n = _parse_serial(serial)
+            if serial_n is None:
+                return RouteResult(
+                    RouteStatus.AMBIGUOUS,
+                    reason=f"serial_required_for_{year}",
+                )
+            target_rev = below_rev if serial_n < threshold else atabove_rev
+            for r in candidates:
+                if r.revision == target_rev:
+                    return RouteResult(
+                        RouteStatus.MATCH,
+                        manual_id=r.manual_id,
+                        revision=r.revision,
+                    )
+            # Only reachable if SERIAL_SPLITS and RULES disagree.
+            return RouteResult(
+                RouteStatus.AMBIGUOUS,
+                reason=f"split_target_not_in_rules:{target_rev}",
+            )
         overlap = ",".join(sorted(r.revision for r in candidates))
         return RouteResult(
             RouteStatus.AMBIGUOUS,
             reason=f"overlapping_revisions:{overlap}",
         )
+
     chosen = candidates[0]
     return RouteResult(
         RouteStatus.MATCH,

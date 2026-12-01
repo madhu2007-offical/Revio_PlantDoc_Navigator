@@ -232,7 +232,7 @@ def post_confirm(
     ctx.model = body.model
     ctx.serial = body.serial
     ctx.year = body.year
-    result = rules.match(body.model or "", body.year)
+    result = rules.match(body.model or "", body.year, serial=body.serial)
 
     conn.execute(
         "UPDATE jobs SET model=?, build_year=?, serial=? WHERE id=?",
