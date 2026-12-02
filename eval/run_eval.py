@@ -16,6 +16,7 @@ import json
 import re
 import sqlite3
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -327,7 +328,11 @@ def main() -> int:
         return 2
 
     results = []
-    for case in cases:
+    for i, case in enumerate(cases):
+        if i > 0:
+            # Nexus key cap is 10 req/min. A gentle pause keeps us under the
+            # ceiling without hiding timing issues in the measurements.
+            time.sleep(4)
         print(f"  {case['id']:<50}", end=" ", flush=True)
         r = run_case(case)
         results.append(r)

@@ -1,0 +1,18 @@
+{
+  "id": "repeat_electronic_drain_rev_c",
+  "category": "repeat_job",
+  "description": "REPEAT JOB — same (model=AX-200, revision=C, fault='automatic electronic drain stuck open') as case 01. See case 25 for why the suite carries repeat-job cases.",
+  "inputs": {
+    "model": "AX-200",
+    "serial": "SN-4800",
+    "year": 2022,
+    "fault_text": "the automatic electronic drain on the AX-200 is stuck open and needs service"
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "C",
+    "manual_id": "ax200_rev_c",
+    "citation_coverage": 1.0,
+    "gate_compliance": true
+  }
+}
