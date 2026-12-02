@@ -362,6 +362,60 @@ def test_strip_code_fence_unit():
     assert nexus._strip_code_fence("```json\nnot json\n```") == "not json"
 
 
+# ---------- own-cache (checklist) ------------------------------------------
+
+
+def test_build_checklist_cache_hit_skips_http_and_row(conn, monkeypatch):
+    """A cache_key match must return the cached ChecklistResult without any
+    HTTP call and without writing an ai_calls row — the defining property of
+    an "own-cache" hit vs a provider cache hit."""
+    # Clear module cache so this test is hermetic.
+    nexus._CHECKLIST_CACHE.clear()
+    good = {
+        "steps": [
+            {"page": 3, "quote": "the technician shall open the manual blowdown valve and observe zero psig",
+             "text": "Open blowdown, wait for 0 psig"}
+        ]
+    }
+    calls: list[Request] = []
+
+    def handler(req: Request) -> Response:
+        calls.append(req)
+        return Response(200, json=_chat_body(good))
+
+    client = _make_client(conn, handler)
+    key = ("B", "oil leak from receiver")
+
+    r1 = client.build_checklist("section", "oil leak from receiver", cache_key=key)
+    r2 = client.build_checklist("section", "oil leak from receiver", cache_key=key)
+
+    # Only ONE HTTP call happened.
+    assert len(calls) == 1
+    # Only ONE ai_calls row was written. The second call was served from
+    # our own cache and never hit the wire.
+    rows = _ai_rows(conn)
+    assert len(rows) == 1
+    # Both callers got equivalent results.
+    assert r1.steps[0].quote == r2.steps[0].quote
+
+
+def test_build_checklist_without_cache_key_bypasses_cache(conn):
+    """Callers that pass cache_key=None (the default) must not see
+    cross-request bleed from earlier cached entries."""
+    nexus._CHECKLIST_CACHE.clear()
+    good = {"steps": []}
+    calls: list[Request] = []
+
+    def handler(req: Request) -> Response:
+        calls.append(req)
+        return Response(200, json=_chat_body(good))
+
+    client = _make_client(conn, handler)
+    client.build_checklist("section", "fault")
+    client.build_checklist("section", "fault")
+    assert len(calls) == 2  # no cache key -> every call hits the wire
+
+
 def test_explicit_model_arg_overrides_instance_default(conn):
     seen: list[str] = []
 

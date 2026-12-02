@@ -37,6 +37,14 @@ def _env_or(name: str, fallback: str) -> str:
     return value or fallback
 
 
+# Process-local checklist cache keyed on (model, revision, normalised fault).
+# A hit returns the cached ChecklistResult with NO HTTP call and NO ai_calls
+# row — this is distinct from a Nexus-side prompt-cache hit, which still
+# writes a row with cached=1. See scripts/token_report.py for how the two
+# are distinguished in reports.
+_CHECKLIST_CACHE: dict[tuple, "ChecklistResult"] = {}
+
+
 def _strip_code_fence(content: str) -> str:
     """Unwrap a leading ```json / ``` fence and matching trailing ```.
 
@@ -358,8 +366,16 @@ class NexusClient:
         job_id: Optional[str] = None,
         model: Optional[str] = None,
         max_tokens: Optional[int] = 600,
+        cache_key: Optional[tuple] = None,
     ) -> ChecklistResult:
         model = model or self.checklist_model
+        # Own-cache hit: return cached result, do NOT call the API, do NOT
+        # write an ai_calls row. Callers pass cache_key=(revision, fault_norm)
+        # so two jobs for the same (model, revision, fault) collapse to one
+        # HTTP call. See _CHECKLIST_CACHE above.
+        full_key = (model, cache_key) if cache_key is not None else None
+        if full_key is not None and full_key in _CHECKLIST_CACHE:
+            return _CHECKLIST_CACHE[full_key]
         user_content = (
             f"TECHNICIAN FAULT REPORT: {fault}\n\n"
             f"MANUAL SECTION:\n{section_text}"
@@ -377,6 +393,8 @@ class NexusClient:
             max_tokens=max_tokens,
         )
         assert isinstance(result, ChecklistResult)
+        if full_key is not None:
+            _CHECKLIST_CACHE[full_key] = result
         return result
 
     def speak_step(

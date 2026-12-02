@@ -304,7 +304,13 @@ async def post_fault(
     # empty section.
     section_pages = retrieval.select_pages(transcript, ctx.manual_pages)
     section_text = sanitizer.wrap_pages("manual", section_pages)
-    checklist = client.build_checklist(section_text, transcript, job_id=job_id)
+    # Own-cache key: two jobs with the same revision + same normalised fault
+    # collapse to a single HTTP call across the server's lifetime.
+    fault_norm = " ".join((transcript or "").lower().split())
+    cache_key = (ctx.revision or "", fault_norm)
+    checklist = client.build_checklist(
+        section_text, transcript, job_id=job_id, cache_key=cache_key,
+    )
     steps_data = [{"page": s.page, "quote": s.quote, "text": s.text} for s in checklist.steps]
 
     v = validators.validate_checklist(
