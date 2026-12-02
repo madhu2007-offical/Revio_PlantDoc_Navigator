@@ -416,6 +416,38 @@ def test_downscale_image_resizes_only_when_needed():
     assert mime2 == "image/png"
 
 
+def test_nameplate_cascade_escalates_on_low_confidence(conn):
+    """Primary model returns low confidence -> second model is called.
+    Both calls appear in ai_calls so the escalation cost is visible."""
+    low = {"model": "AX-200", "serial": "SN-?", "year": None, "confidence": 0.4}
+    high = {"model": "AX-200", "serial": "SN-4471-C", "year": 2022, "confidence": 0.95}
+    seen_models: list[str] = []
+
+    def handler(req: Request) -> Response:
+        body = json.loads(req.content)
+        seen_models.append(body["model"])
+        payload = high if body["model"] == "gpt-6-luna" else low
+        return Response(200, json=_chat_body(payload))
+
+    client = _make_client(conn, handler)
+    r = client.extract_nameplate(b"\x89PNG\r\n\x1a\nfake")
+    assert r.confidence == pytest.approx(0.95)  # escalation model won
+    assert seen_models == ["claude-haiku-5-5", "gpt-6-luna"]
+    assert len(_ai_rows(conn)) == 2  # both calls recorded
+
+
+def test_nameplate_cascade_skipped_on_high_confidence(conn):
+    """High confidence on the primary -> no escalation, one row."""
+    high = {"model": "AX-200", "serial": "SN-1", "year": 2022, "confidence": 0.9}
+
+    def handler(req: Request) -> Response:
+        return Response(200, json=_chat_body(high))
+
+    client = _make_client(conn, handler)
+    client.extract_nameplate(b"\x89PNG\r\n\x1a\nfake")
+    assert len(_ai_rows(conn)) == 1
+
+
 def test_downscale_image_tolerates_junk_bytes():
     out, mime = nexus._downscale_image(b"not an image", "image/png", 1024)
     assert out == b"not an image"  # pass through unchanged

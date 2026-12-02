@@ -39,6 +39,12 @@ DEFAULT_TRANSCRIBE_MODEL = "whisper-1"
 DEFAULT_TTS_MODEL = "polly-standard"
 DEFAULT_TTS_VOICE = "Joanna"
 
+# Nameplate model cascade: when the primary model's confidence falls under
+# this threshold, extract_nameplate automatically re-reads with the escalation
+# model. Both calls land in ai_calls so the cost of the escalation is visible.
+NAMEPLATE_CONFIDENCE_THRESHOLD = 0.75
+NAMEPLATE_ESCALATION_MODEL = "gpt-6-luna"
+
 
 def _env_or(name: str, fallback: str) -> str:
     value = os.environ.get(name, "").strip()
@@ -352,6 +358,8 @@ class NexusClient:
         mime: str = "image/png",
         job_id: Optional[str] = None,
         model: Optional[str] = None,
+        escalation_model: Optional[str] = NAMEPLATE_ESCALATION_MODEL,
+        escalation_threshold: float = NAMEPLATE_CONFIDENCE_THRESHOLD,
     ) -> NameplateResult:
         model = model or self.nameplate_model
         image_bytes, mime = _downscale_image(image_bytes, mime, MAX_NAMEPLATE_EDGE)
@@ -374,6 +382,23 @@ class NexusClient:
             job_id=job_id,
         )
         assert isinstance(result, NameplateResult)
+        # Model cascade: if the primary model returned low confidence, re-read
+        # with the escalation model. Both HTTP calls log their own ai_calls
+        # row; the row count is the honest cost of the cascade.
+        if (
+            escalation_model
+            and escalation_model != model
+            and result.confidence < escalation_threshold
+        ):
+            second = self._chat_with_schema(
+                messages=messages,
+                model=escalation_model,
+                purpose="extract_nameplate",
+                schema=NameplateResult,
+                job_id=job_id,
+            )
+            assert isinstance(second, NameplateResult)
+            result = second
         return result
 
     def transcribe_fault(
