@@ -399,6 +399,24 @@ def test_build_checklist_cache_hit_skips_http_and_row(conn, monkeypatch):
     assert r1.steps[0].quote == r2.steps[0].quote
 
 
+def test_speak_step_cache_hit_skips_http_and_row(conn):
+    """Same (model, voice, text) returns cached bytes with no HTTP call
+    and no ai_calls row — mirrors the checklist cache for TTS."""
+    nexus._SPEECH_CACHE.clear()
+    calls: list[Request] = []
+
+    def handler(req: Request) -> Response:
+        calls.append(req)
+        return Response(200, headers={"content-type": "audio/mpeg"}, content=b"\x01\x02\x03")
+
+    client = _make_client(conn, handler)
+    a = client.speak_step("Open the blowdown valve")
+    b = client.speak_step("Open the blowdown valve")
+    assert a == b == b"\x01\x02\x03"
+    assert len(calls) == 1
+    assert len(_ai_rows(conn)) == 1
+
+
 def test_build_checklist_without_cache_key_bypasses_cache(conn):
     """Callers that pass cache_key=None (the default) must not see
     cross-request bleed from earlier cached entries."""

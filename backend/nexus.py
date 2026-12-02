@@ -44,6 +44,11 @@ def _env_or(name: str, fallback: str) -> str:
 # are distinguished in reports.
 _CHECKLIST_CACHE: dict[tuple, "ChecklistResult"] = {}
 
+# Same pattern for TTS. polly-standard bills by character, so repeat audio
+# for the same step is almost all of the step-audio cost on steady-state
+# runs. Cached bytes are returned directly; no HTTP, no ai_calls row.
+_SPEECH_CACHE: dict[tuple, bytes] = {}
+
 
 def _strip_code_fence(content: str) -> str:
     """Unwrap a leading ```json / ``` fence and matching trailing ```.
@@ -407,6 +412,13 @@ class NexusClient:
     ) -> bytes:
         model = model or self.tts_model
         voice = voice or self.tts_voice
+        # Own-cache key: (model, voice, text). Identical step text on the
+        # same voice returns the cached bytes with no HTTP call and no
+        # ai_calls row. polly bills by character so this is the whole
+        # TTS cost saving on repeat jobs.
+        key = (model, voice, text)
+        if key in _SPEECH_CACHE:
+            return _SPEECH_CACHE[key]
         resp = self._request(
             endpoint="/audio/speech",
             purpose="speak_step",
@@ -414,4 +426,6 @@ class NexusClient:
             job_id=job_id,
             json_body={"model": model, "input": text, "voice": voice},
         )
-        return resp.content
+        audio = resp.content
+        _SPEECH_CACHE[key] = audio
+        return audio
