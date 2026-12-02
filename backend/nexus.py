@@ -339,6 +339,15 @@ class NexusClient:
             try:
                 body = resp.json()
                 content = body["choices"][0]["message"]["content"]
+                if not content:
+                    # Model returned no content (often finish_reason="length"
+                    # when max_tokens is too tight). Treat as invalid and let
+                    # the retry policy handle it; raise NexusSchemaError after
+                    # the second attempt rather than crashing on None.strip().
+                    raise ValueError(
+                        f"empty content; finish_reason="
+                        f"{body['choices'][0].get('finish_reason')}"
+                    )
                 unwrapped = _strip_code_fence(content)
                 parsed = json.loads(unwrapped)
                 return schema.model_validate(parsed)
@@ -435,7 +444,7 @@ class NexusClient:
         *,
         job_id: Optional[str] = None,
         model: Optional[str] = None,
-        max_tokens: Optional[int] = 600,
+        max_tokens: Optional[int] = 1200,
         cache_key: Optional[tuple] = None,
     ) -> ChecklistResult:
         model = model or self.checklist_model
