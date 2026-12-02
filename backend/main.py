@@ -27,7 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
-from backend import db, gates, rules, sanitizer, validators
+from backend import db, gates, retrieval, rules, sanitizer, validators
 from backend.gates import GateError, GateMachine, GateState
 from backend.nexus import (
     NexusClient,
@@ -298,7 +298,12 @@ async def post_fault(
 
     ctx.transcript = transcript
 
-    section_text = sanitizer.wrap_pages("manual", ctx.manual_pages)
+    # Per-section retrieval: pass only the pages the fault keywords touch,
+    # plus the always-required safety preamble. Falls back to every page
+    # when nothing matches, so the model is never asked to cite from an
+    # empty section.
+    section_pages = retrieval.select_pages(transcript, ctx.manual_pages)
+    section_text = sanitizer.wrap_pages("manual", section_pages)
     checklist = client.build_checklist(section_text, transcript, job_id=job_id)
     steps_data = [{"page": s.page, "quote": s.quote, "text": s.text} for s in checklist.steps]
 
