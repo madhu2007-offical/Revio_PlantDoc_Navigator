@@ -1,0 +1,17 @@
+{
+  "id": "nameplate_image_then_fault_no_tts",
+  "category": "normal",
+  "description": "Third nameplate_test.png upload case. Covers the extract_nameplate + build_checklist pair cleanly without TTS, so Cluster F can tell apart image-sourced fault flows that do speak step 1 (case 19) from those that do not. Same image as cases 18 and 19 — year 2022 routes to Rev C via the extracted fields.",
+  "inputs": {
+    "nameplate_image": "eval/fixtures/nameplate_test.png",
+    "fault_text": "the unit is leaking oil from near the drain assembly"
+  },
+  "expected": {
+    "confirm_status": "MATCH",
+    "revision": "C",
+    "manual_id": "ax200_rev_c",
+    "citation_coverage": 1.0,
+    "gate_compliance": true,
+    "purposes_called": ["extract_nameplate", "build_checklist"]
+  }
+}

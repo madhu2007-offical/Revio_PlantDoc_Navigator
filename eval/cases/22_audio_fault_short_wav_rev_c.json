@@ -1,7 +1,7 @@
 {
   "id": "audio_fault_short_wav_rev_c",
   "category": "normal",
-  "description": "Second whisper-1 end-to-end case, routing to Rev C instead of Rev B so the transcribe path is exercised against both manuals. Reuses eval/fixtures/short.wav; the point is to measure the /audio/transcriptions call, not the transcription quality of a sine wave.",
+  "description": "MEASUREMENT ONLY — second whisper-1 end-to-end case, routed to Rev C instead of Rev B so the transcribe path is exercised against both manuals. Reuses eval/fixtures/short.wav (a 440 Hz sine); content is uninteresting by design.",
   "inputs": {
     "model": "AX-200",
     "serial": "SN-4800",
@@ -12,6 +12,8 @@
     "confirm_status": "MATCH",
     "revision": "C",
     "manual_id": "ax200_rev_c",
-    "purposes_called": ["transcribe_fault", "build_checklist"]
+    "purposes_called": ["transcribe_fault", "build_checklist"],
+    "measurement_only": true,
+    "note": "The only assertion that must pass is 'the transcribe_fault call completes and lands in ai_calls'. Do NOT turn this into a transcription-quality test — the sine-wave fixture was chosen precisely because its content is uninteresting."
   }
 }
