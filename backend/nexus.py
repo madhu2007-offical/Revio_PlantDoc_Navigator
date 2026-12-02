@@ -258,21 +258,25 @@ class NexusClient:
         purpose: str,
         schema: type[BaseModel],
         job_id: Optional[str],
+        max_tokens: Optional[int] = None,
     ) -> BaseModel:
         """One retry on schema mismatch, then raise. Both attempts log their
-        own ai_calls row via _request."""
+        own ai_calls row via _request. max_tokens caps completion length."""
         last_err: Optional[Exception] = None
         for attempt in (1, 2):
+            body: dict[str, Any] = {
+                "model": model,
+                "messages": messages,
+                "response_format": {"type": "json_object"},
+            }
+            if max_tokens is not None:
+                body["max_tokens"] = max_tokens
             resp = self._request(
                 endpoint="/chat/completions",
                 purpose=purpose,
                 model=model,
                 job_id=job_id,
-                json_body={
-                    "model": model,
-                    "messages": messages,
-                    "response_format": {"type": "json_object"},
-                },
+                json_body=body,
             )
             try:
                 body = resp.json()
@@ -353,6 +357,7 @@ class NexusClient:
         *,
         job_id: Optional[str] = None,
         model: Optional[str] = None,
+        max_tokens: Optional[int] = 600,
     ) -> ChecklistResult:
         model = model or self.checklist_model
         user_content = (
@@ -369,6 +374,7 @@ class NexusClient:
             purpose="build_checklist",
             schema=ChecklistResult,
             job_id=job_id,
+            max_tokens=max_tokens,
         )
         assert isinstance(result, ChecklistResult)
         return result
