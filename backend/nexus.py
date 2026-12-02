@@ -8,6 +8,7 @@ typed error. No silent fallbacks, no handcrafted repair."""
 from __future__ import annotations
 
 import base64
+import io
 import json
 import os
 import sqlite3
@@ -15,9 +16,16 @@ import time
 from typing import Any, Optional
 
 import httpx
+from PIL import Image
 from pydantic import BaseModel, Field, ValidationError
 
 from backend import db, prompts
+
+
+# Max edge (pixels) that a nameplate image is downscaled to before upload.
+# Phones take 3000-4000 px photos; vision models don't need that detail for
+# a nameplate crop. Ratio is preserved; images already smaller are left alone.
+MAX_NAMEPLATE_EDGE = 1024
 
 
 # Fallback model names baked in. Each per-purpose default can be overridden
@@ -48,6 +56,37 @@ _CHECKLIST_CACHE: dict[tuple, "ChecklistResult"] = {}
 # for the same step is almost all of the step-audio cost on steady-state
 # runs. Cached bytes are returned directly; no HTTP, no ai_calls row.
 _SPEECH_CACHE: dict[tuple, bytes] = {}
+
+
+def _downscale_image(data: bytes, mime: str, max_edge: int) -> tuple[bytes, str]:
+    """Return (bytes, mime) — resized to max_edge px on the longest side if
+    the image is larger, otherwise passed through untouched. Phones return
+    nameplate photos at 3000-4000 px on the long edge; the vision model
+    does not need that detail for a nameplate crop. PNG stays PNG;
+    everything else is re-encoded as JPEG quality 88 to keep the payload
+    small. Caller is tolerant of either MIME."""
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            w, h = img.size
+            if max(w, h) <= max_edge:
+                return data, mime
+            ratio = max_edge / float(max(w, h))
+            new_size = (int(w * ratio), int(h * ratio))
+            resized = img.resize(new_size, Image.LANCZOS)
+            buf = io.BytesIO()
+            if (mime or "").lower() == "image/png":
+                resized.save(buf, format="PNG", optimize=True)
+                out_mime = "image/png"
+            else:
+                if resized.mode in ("RGBA", "P"):
+                    resized = resized.convert("RGB")
+                resized.save(buf, format="JPEG", quality=88, optimize=True)
+                out_mime = "image/jpeg"
+            return buf.getvalue(), out_mime
+    except Exception:
+        # Anything unexpected — unknown format, corrupt bytes — pass through
+        # and let the model deal with it.
+        return data, mime
 
 
 def _strip_code_fence(content: str) -> str:
@@ -315,6 +354,7 @@ class NexusClient:
         model: Optional[str] = None,
     ) -> NameplateResult:
         model = model or self.nameplate_model
+        image_bytes, mime = _downscale_image(image_bytes, mime, MAX_NAMEPLATE_EDGE)
         b64 = base64.b64encode(image_bytes).decode("ascii")
         messages = [
             {"role": "system", "content": prompts.NAMEPLATE_EXTRACTION},

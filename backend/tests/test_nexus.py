@@ -1,6 +1,7 @@
 """Nexus adapter tests. The HTTP layer is mocked via httpx.MockTransport; no
 real API calls are made."""
 
+import io
 import json
 import sqlite3
 
@@ -397,6 +398,27 @@ def test_build_checklist_cache_hit_skips_http_and_row(conn, monkeypatch):
     assert len(rows) == 1
     # Both callers got equivalent results.
     assert r1.steps[0].quote == r2.steps[0].quote
+
+
+def test_downscale_image_resizes_only_when_needed():
+    from PIL import Image
+    big = Image.new("RGB", (2400, 1600), "white")
+    buf = io.BytesIO(); big.save(buf, format="JPEG", quality=90)
+    out, mime = nexus._downscale_image(buf.getvalue(), "image/jpeg", 1024)
+    with Image.open(io.BytesIO(out)) as img:
+        assert max(img.size) == 1024
+    assert mime == "image/jpeg"
+
+    small = Image.new("RGB", (400, 200), "white")
+    buf2 = io.BytesIO(); small.save(buf2, format="PNG")
+    out2, mime2 = nexus._downscale_image(buf2.getvalue(), "image/png", 1024)
+    assert out2 == buf2.getvalue()  # pass-through when already small
+    assert mime2 == "image/png"
+
+
+def test_downscale_image_tolerates_junk_bytes():
+    out, mime = nexus._downscale_image(b"not an image", "image/png", 1024)
+    assert out == b"not an image"  # pass through unchanged
 
 
 def test_speak_step_cache_hit_skips_http_and_row(conn):
