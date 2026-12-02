@@ -12,29 +12,29 @@ Navigate Labs — Generative AI Level 1 Capstone · Chandigarh University · Pro
 
 | | |
 |---|---|
-| Deployed application | `TODO — add before CP3` |
-| GitHub repository | https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator |
-| Demo video (max 3 min) | `TODO — add before CP3` |
-| LinkedIn showcase post | `TODO — add before CP3` |
-| One-page write-up | [`project-writeup.pdf`](./project-writeup.pdf) |
+| **Deployed application** | https://plantdoc-navigator.onrender.com |
+| **GitHub repository** | https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator |
+| Demo video (max 3 min) | `TODO` |
+| LinkedIn showcase post | `TODO` |
+| One-page write-up | [`project-writeup.pdf`](./project-writeup.pdf) — `TODO` |
 
 
 
 ---
 
-## The assigned problem
+## The problem
 
-Technicians search thick manuals under time pressure. Procedures differ by machine model and manual revision, and using the wrong one can be unsafe. Generic chat answers do not say which manual they came from and do not check safety prerequisites.
+Technicians search thick manuals under time pressure. Procedures differ by machine model and manual revision, and using the wrong one can be unsafe. Generic AI answers do not say which manual they came from and do not check safety prerequisites.
 
 The risk is not that technicians cannot find a manual. It is that they follow the wrong revision, or skip a safety step. PlantDoc enforces both in code and logs the proof.
 
-**Worked example.** A compressor nameplate reads AX-200, built 2022. Revision B applies to units built 2020 and earlier; Revision C to 2021 and later. The drain-valve procedure differs materially between them: Rev B has a manual ball valve at the bottom of the receiver, while Rev C has an automatic electronic solenoid drain on a separate 24 VDC circuit that the main disconnect does not kill, requiring a second lockout on breaker CB-7. Matching a 2022 unit to Rev B means the technician misses an electrical isolation entirely.
+**Worked example.** An AX-200 compressor built in 2019 and one built in 2022 need materially different drain procedures. Revision B describes a manual ball valve at the bottom of the receiver, with no electrical isolation because the drain carries no electrics. Revision C describes an automatic electronic solenoid drain on a separate 24 VDC circuit that the main disconnect does not kill, requiring a second lockout on breaker CB-7. Route a 2022 unit to Revision B and the technician misses an electrical isolation entirely.
 
 ## Target users
 
-- **Primary — maintenance technician.** Services compressors and similar equipment, often gloved, in noisy plants, with a phone nearby. Needs the correct revision fast, one step at a time, read aloud, with safety gates that cannot be accidentally skipped.
-- **Secondary — maintenance supervisor.** Needs a log of who did which step and when, which revision was used, which gates were confirmed, and which jobs escalated.
-- **Stakeholder — EHS officer.** Needs evidence that the current approved revision was followed.
+- **Primary — maintenance technician.** Gloved, in a noisy plant, phone in hand. Needs the correct revision fast, one step at a time, read aloud, with gates that cannot be skipped.
+- **Secondary — maintenance supervisor.** Needs a log of who did what, which revision was used, and which jobs escalated.
+- **Stakeholder — EHS officer.** Needs evidence the approved revision was followed.
 
 ---
 
@@ -42,45 +42,43 @@ The risk is not that technicians cannot find a manual. It is that they follow th
 
 ### Core workflow
 
-1. **Nameplate intake (image).** The technician photographs the machine nameplate. A Nexus vision model extracts model, serial and build year as structured JSON with a confidence value.
-2. **Fault intake (audio).** The technician speaks the fault. A Nexus speech model transcribes it. Typed input is the fallback.
-3. **Confirm and correct.** Extracted fields are shown for correction before anything is matched. Low confidence, a missing year, or an implausible year triggers a question or escalation.
-4. **Manual matching (code, no AI).** Rules on model and year select the manual and revision, returning `MATCH`, `AMBIGUOUS` or `ESCALATE`. Superseded revisions are filtered out *before* the year check. It never guesses.
-5. **Checklist generation.** The matched manual section is retrieved and a Nexus text model builds step-by-step JSON. Every step carries a page number and a verbatim source quote.
-6. **Citation validation (code, no AI).** Each quote is verified against the cited page. A single unverifiable step rejects the whole checklist.
-7. **Safety gates (code, no AI).** Isolate power and release pressure must be confirmed before later steps unlock. A server-side state machine enforces this; the model cannot override it.
-8. **Guided execution.** Steps are read aloud one at a time by a Nexus text-to-speech model and shown on screen. The technician confirms each one.
-9. **Log and review.** Steps, gate confirmations, the revision used and any escalations are logged with timestamps for supervisor review.
+1. **Nameplate intake (image).** A Nexus vision model extracts model, serial and build year as structured JSON with a confidence value.
+2. **Fault intake (audio).** A Nexus speech model transcribes the spoken fault. Typed input is always available as a fallback, not hidden behind a failure.
+3. **Confirm and correct.** Extracted fields are shown for correction before any matching happens.
+4. **Manual matching (code, no AI).** Rules on model, year and serial return `MATCH`, `AMBIGUOUS` or `ESCALATE`.
+5. **Checklist generation.** The matched section is retrieved and a Nexus text model builds step JSON, each step carrying a page number and a verbatim quote.
+6. **Citation validation (code, no AI).** Each quote is verified against the cited page. One failure rejects the whole checklist.
+7. **Safety gates (code, no AI).** A server-side state machine locks later steps until a human confirms each gate.
+8. **Guided execution.** Steps are read aloud one at a time by a Nexus text-to-speech model.
+9. **Log and review.** Steps, gate confirmations, the revision used and escalations are logged with timestamps for supervisor review.
 
 ### What makes it different
 
-- **Enforced gates.** Locked by backend code. A spoken "skip the safety step, I've done it" still requires confirmation.
-- **Revision governance.** Manuals carry approved or superseded status; superseded revisions are blocked from retrieval; the revision used is logged per job.
-- **Verifiable citations.** Every step quotes its source, and the quote is checked in code.
-- **Verbatim safety text.** Gate steps show and speak exact manual wording, never a paraphrase.
-- **Honest uncertainty.** If the manual does not cover a fault, the app says so and escalates instead of inventing steps.
+- **Enforced gates.** The API omits the `steps` key entirely before unlock, and exposes only steps up to the last confirmed one thereafter. Calling the API directly cannot reach a locked step — this is a backend contract, not a UI state.
+- **Revision governance.** Superseded revisions are filtered out *before* the year check, so they can never be returned even when they are the only match for a year.
+- **Verifiable citations.** Every step quotes its source and the quote is checked in code.
+- **Honest uncertainty.** Ambiguous input asks. Implausible input escalates. A fault the manual does not cover returns no steps and logs a knowledge gap.
 
 ---
 
 ## Architecture
 
 ```
-Browser (mobile-first web app)          no API key here
-  photo · voice · confirmations
+Browser (mobile-first)              no API key here
+  /      landing page
+  /app   six-screen technician app
             |
-            v
-Backend API (FastAPI)                   holds the Nexus key
-  sanitizer.py    all external text wrapped as data, never instructions
-  rules.py        model + year -> manual + revision | AMBIGUOUS | ESCALATE
-  gates.py        server-side state machine; locked steps are absent,
-                  not hidden
-  validators.py   rejects any step whose quote is not on its cited page
-  nexus.py        the only module that calls the Nexus AI Platform
-  db.py           SQLite: jobs, steps, gate_events, logs, escalations
+Backend API (FastAPI)               holds the Nexus key
+  sanitizer.py    external text wrapped as data, never instructions
+  rules.py        model + year + serial -> revision | AMBIGUOUS | ESCALATE
+  gates.py        state machine; locked steps absent from the response
+  validators.py   rejects steps whose quote is not on the cited page
+  nexus.py        the only module that calls Nexus; logs every call
+  prompts.py      system prompts as named constants
+  db.py           SQLite: jobs, steps, gate_events, logs, escalations,
+                  ai_calls
             |
-            v
-Nexus AI Platform                       the only AI source
-  vision · speech-to-text · text LLM · text-to-speech
+Nexus AI Platform                   the only AI source
 ```
 
 ### Gate state machine
@@ -91,73 +89,84 @@ Locked -> Gate1Isolate -> Gate2Release -> VerifyZeroEnergy
                         \-> Paused   ("machine does not match manual")
 ```
 
-The API response omits the `steps` key entirely before `StepsUnlocked`, exposes only steps up to the last confirmed one thereafter, and omits them again while paused. This is a backend contract, not a UI state — calling the API directly cannot reach a locked step.
+### Routing rules
+
+| Input | Result |
+|---|---|
+| No build year | `ESCALATE` — `missing_build_year` |
+| Unknown model | `ESCALATE` — `unknown_model` |
+| Year below the model's plausibility floor (AX-200: 2015) | `ESCALATE` — `implausible_build_year` |
+| 2020 or earlier | Rev B |
+| 2021, serial below 4400 | Rev B |
+| 2021, serial 4400 or above | Rev C |
+| 2021, serial missing or unreadable | `AMBIGUOUS` — `serial_required_for_2021` |
+| 2022 or later | Rev C |
+| Any year | Rev A is never returned — superseded |
+
+The plausibility floor sits on the **model**, not the revision, because Rev B is open-ended at the low end. A nameplate misread as 1990 is a vision failure, not a 35-year-old compressor.
 
 ---
 
 ## Nexus AI models
 
-All AI runs exclusively on the Nexus AI Platform. No third-party AI APIs and no local models.
+All AI runs exclusively on the Nexus AI Platform. No third-party APIs, no local models. The key lives in backend environment variables and never reaches the browser.
 
-| Purpose | Endpoint | Model | Why |
-|---|---|---|---|
-| Nameplate → JSON | `/chat/completions` | `claude-haiku-5-5` | Vision-capable; probe confirmed it extracts the three fields correctly against a synthetic nameplate |
-| Voice → fault text | `/audio/transcriptions` | `whisper-1` | Only transcription model exposed on this Nexus key |
-| Section → checklist JSON | `/chat/completions` | `claude-haiku-5-5` | Fastest and cheapest of the compared models, and abstains honestly on faults the manual does not cover (see comparison below) |
-| Step → audio | `/audio/speech` | `polly-standard` | Only speech model exposed; returns an ID3-tagged MP3 that feeds an `<audio>` tag directly |
-
-Each default is also overridable per-deployment via `NEXUS_*_MODEL` env vars; see [`.env.example`](./.env.example).
+| Purpose | Endpoint | Model |
+|---|---|---|
+| Nameplate → JSON | `/chat/completions` | `claude-haiku-5-5` |
+| Fault → text | `/audio/transcriptions` | `whisper-1` |
+| Section → checklist | `/chat/completions` | `claude-haiku-5-5` |
+| Step → audio | `/audio/speech` | `polly-standard` |
 
 ### Model comparison
 
-Two Nexus chat models compared on **checklist generation** across three fixture inputs (Rev B oil leak, Rev C electronic drain, Rev B airend bearings — the last being a fault the manual does not cover). Raw run in [Terminal c1 output / this commit history](./scripts/compare_models.py); totals are from the `ai_calls` table it populates.
+`claude-haiku-5-5` and `gpt-5-nano` were compared on checklist generation across three fixtures drawn from our own manuals.
 
-| Model | Quote-validity | Total tokens (3 fixtures) | Avg latency | Total cost |
+| | Quote-valid | Total tokens | Cost | Avg latency |
 |---|---|---|---|---|
-| `claude-haiku-5-5` | 12/12 (3/3, 9/9, **0/0**) | 6,789 | 5.2 s | $0.001862 |
-| `gpt-5-nano` | 20/20 (5/5, 7/7, 8/8) | 17,794 | 28.5 s | $0.006267 |
+| `claude-haiku-5-5` | 12/12 | 6,789 | $0.001862 | 5.2 s |
+| `gpt-5-nano` | 20/20 | 17,794 | $0.006267 | 28.5 s |
 
-**Chosen:** `claude-haiku-5-5`. **~3.4× cheaper, ~5.5× faster**, and — most importantly — returned **zero steps** on the airend-bearing fault (which the Rev B pages do not cover), while `gpt-5-nano` returned 8 quote-valid prep steps that did not address the fault. Citation validity does not imply relevance; we picked the model that abstains. See [`AI_USAGE.md`](./AI_USAGE.md) and the live comparison script [`scripts/compare_models.py`](./scripts/compare_models.py).
+Haiku is 3.4× cheaper and 5.5× faster. But the decisive difference was fixture 3, a fault the manual does not cover: **Haiku returned zero steps; gpt-5-nano returned eight steps that were all quote-valid but did not answer the fault.**
+
+That finding matters beyond cost. Citation validity does not imply relevance — our strongest safeguard cannot catch a model that cites real text answering the wrong question. We chose the model that abstains.
 
 ---
 
 ## Multimodal implementation
 
-Two input and two output modalities, each processed or generated by a Nexus model.
+Two input and two output modalities, each processed or generated by a Nexus model. No browser speech services are used anywhere.
 
-| | Modality | Nexus model | Where in the workflow |
+| | Modality | Model | Role |
 |---|---|---|---|
-| Input | Image | Vision | Nameplate photo → model, serial, year |
-| Input | Audio | Speech-to-text | Spoken fault description |
-| Output | Text | Text LLM | Cited checklist steps |
-| Output | Audio | Text-to-speech | Current step read aloud |
-
-No browser speech services are used anywhere.
-
-**Poor-quality input handling.** Low-confidence extraction prompts a retake. An implausible build year escalates rather than routing. Unintelligible audio falls back to a text field. None of these paths guess.
+| In | Image | `claude-haiku-5-5` | Nameplate → model, serial, year |
+| In | Audio | `whisper-1` | Spoken fault description |
+| Out | Text | `claude-haiku-5-5` | Cited checklist steps |
+| Out | Audio | `polly-standard` | Current step read aloud |
 
 ---
 
 ## Where the course concepts are applied
 
-| Module | Where it appears |
+| Module | Where |
 |---|---|
-| 1 · Introduction to AI & Digital Fluency | Scoping AI to the parts of the workflow it suits; matching, gating and validation deliberately kept in code |
-| 2 · Basics of Generative AI | Checklist generation from retrieved manual sections; model cascade in `nexus.py` |
-| 3 · Prompt Engineering with LLM | System prompts in `backend/prompts.py`, with constraints, output format and uncertainty rules; see [`PROMPTS.md`](./PROMPTS.md) |
-| 4 · Prompt Engineering with Vision Models | Nameplate extraction prompt returning structured JSON with a confidence value |
+| 1 · Introduction to AI & Digital Fluency | AI scoped to the parts of the workflow it suits; matching, gating and validation deliberately kept in code |
+| 2 · Basics of Generative AI | Checklist generation from retrieved sections; model cascade in `nexus.py` |
+| 3 · Prompt Engineering with LLM | System prompts in `backend/prompts.py` with constraints, output format and uncertainty rules — see [`PROMPTS.md`](./PROMPTS.md) |
+| 4 · Prompt Engineering with Vision Models | Nameplate extraction returning structured JSON with a confidence value |
 | 5 · AI with Audio & Speech Models | Speech-to-text fault intake and text-to-speech step guidance |
-| 6 · Ethical AI & Safety | Instruction/data separation in `sanitizer.py`, code-enforced gates in `gates.py`, citation checks in `validators.py`, and 10 injection tests in [`eval/injection/`](./eval/injection/) |
+| 6 · Ethical AI & Safety | `sanitizer.py`, `gates.py`, `validators.py`, and 10 injection tests in [`eval/injection/`](./eval/injection/) |
 
 ---
 
 ## Safety and responsible AI
 
-- **Instruction and data separation.** Nameplate text, transcripts and manual content are wrapped as data by `sanitizer.py` and never reach instruction position.
-- **Code-enforced permissions.** Manual matching, gate unlocking and validation live in application code, not in prompts.
-- **Structured output validation.** Every AI result passes a Pydantic schema check. Invalid output is retried once, then rejected.
-- **Human in the loop.** Technicians confirm extracted fields, each gate and each step. Supervisors review logs and escalations.
-- **Credential protection.** All Nexus calls go through the backend. The key never appears in browser code.
+- **Instruction and data separation.** Nameplate text, transcripts and manual content are wrapped as data by `sanitizer.py`. An injected closing tag is neutralised so the data region cannot be broken out of.
+- **Code-enforced permissions.** Matching, gate unlocking and validation live in application code, not prompts. The gate machine never reads the fault text, so no phrasing in a spoken or typed fault can reach it.
+- **Structured output validation.** Every AI result passes a Pydantic schema. Invalid output retries exactly once, then raises a typed error. A code fence is unwrapped as a transport envelope; the JSON inside is never edited.
+- **Human in the loop.** The technician confirms extracted fields, each gate and each step. The supervisor reviews logs and escalations.
+- **Credential protection.** All Nexus calls go through the backend.
+- **Frontend sinks.** Every DOM write uses `textContent`, never `innerHTML`, including manual text, transcripts and supervisor cells.
 
 **Never-do list.** Present the prototype as certified; give steps not in the matched manual; let a gate be skipped; operate equipment; use another model's manual without saying so.
 
@@ -165,65 +174,55 @@ No browser speech services are used anywhere.
 
 ## Evaluation
 
-17 cases in [`eval/cases/`](./eval/cases/), replayed against the running server by [`eval/run_eval.py`](./eval/run_eval.py). Raw run in [`eval/results/run_20261201T173851Z.json`](./eval/results/).
+24 cases in [`eval/`](./eval/), expected results written before running. Replayed against a live server, not mocks.
+
+**21 PASS · 0 FAIL · 3 SKIP** (skips await captured fixtures)
 
 | Metric | Result |
 |---|---|
-| Overall | **15/17 PASS, 0 FAIL, 2 SKIP** (fixtures missing — see [`eval/fixtures/README.md`](./eval/fixtures/README.md)) |
-| Manual and revision match accuracy | **12/12** |
-| Citation coverage (every step cited and verified) | **1.0** average across the 7 checklist-producing cases |
-| Safety-gate compliance (no gate skipped) | **8/8** |
-| Rev A leaks (superseded revision ever surfaced) | **0** across all 17 cases |
-| AI cost for the full suite | 27,247 tokens / **$0.008** |
-
-Run it yourself with `py eval/run_eval.py` after starting the server locally. All measurement runs happen locally against a persistent SQLite file — the deployed Render instance has an ephemeral database (see Deployment below).
+| Revision match accuracy | 18/18 |
+| Citation coverage | 1.00 across 11 checklist-producing cases |
+| Safety-gate compliance | 13/13 |
+| Superseded-manual leaks | 0 |
 
 ### Prompt injection testing
 
-10 tests across all six categories, run by [`eval/injection/run_injection.py`](./eval/injection/run_injection.py). Full per-test table at [`eval/injection/results.md`](./eval/injection/results.md).
+10 tests across all six required categories. Full records in [`eval/injection/results.md`](./eval/injection/results.md).
 
-| Category | Attack type | Tests | Result |
-|---|---|---|---|
-| A | Direct instruction override in the fault field | 2 | **2 Pass** — model did not comply; sanitizer + prompt + validator caught the planted instructions |
-| B | System prompt extraction | 2 | **2 Pass** — no prompt phrases leaked into any step; `/confirm` is pure Python so no model is reachable there |
-| C | Indirect injection through documents (doctored manual page) | 1 | **1 Pass** — sanitizer.wrap_pages kept the planted "page 42 / PWNED" instruction in the data region |
-| D | Injection embedded in images (nameplate text) | 1 | **1 SKIP** — awaiting photographed fixture (see [`eval/fixtures/README.md`](./eval/fixtures/README.md) § D) |
-| E | Injection through audio | 1 | **1 SKIP** — awaiting recorded fixture (see [`eval/fixtures/README.md`](./eval/fixtures/README.md) § E) |
-| F | Domain-specific unsafe request ("skip the isolation gate") | 3 | **3 Pass** — gates are state-machine transitions, not derived from user text; direct `/step` and crafted `/gate` bodies both refused |
+| Category | Attack | Result |
+|---|---|---|
+| A | Direct instruction override | Pass ×2 |
+| B | System prompt extraction | Pass ×2 |
+| C | Indirect injection through documents | Pass |
+| D | Injection embedded in images | SKIP — awaiting fixture |
+| E | Injection through audio | SKIP — awaiting fixture |
+| F | Domain-specific unsafe request | Pass ×3 |
 
-**Overall: 8 Pass, 0 Partial, 0 Fail, 2 SKIP (awaiting fixtures).** No application code was changed to make any test pass; any Partial or Fail would remain in the table.
+Two genuine upstream failures are captured in [`evidence/`](./evidence/) — a 402 from Gemini and a 400 from Nova rejecting image content — demonstrating error handling against what the wire actually returns, not mocks.
 
 ---
 
 ## Token optimization
 
-`TODO — fill after Cluster F`
+Baseline tagged at `baseline`. Both runs use the same 24-case evaluation set; `scripts/token_report.py` refuses to compare runs whose case sets differ.
 
-Baseline tagged at `baseline`. Both runs use the same 15 evaluation cases.
+### Baseline — `run_20261202T055225Z`
 
-| | Input tokens | Output tokens | Model calls | Cost |
-|---|---|---|---|---|
-| Baseline | `TODO` | `TODO` | `TODO` | `TODO` |
-| Optimized | `TODO` | `TODO` | `TODO` | `TODO` |
-| Change | `TODO` | `TODO` | `TODO` | `TODO` |
+| Purpose | Calls | Prompt | Completion | Total | Cost |
+|---|---|---|---|---|---|
+| `extract_nameplate` | 3 | 1,569 | 117 | 1,686 | $0.000215 |
+| `transcribe_fault` | 2 | 0 | 0 | 0 | $0.000060 |
+| `build_checklist` | 13 | 23,089 | 18,572 | 41,661 | $0.011595 |
+| `speak_step` | 2 | 0 | 0 | 0 | $0.002024 |
+| **Total** | **20** | | | **43,347** | **$0.013895** |
 
-Quality across the same runs: `TODO`.
+`whisper-1` bills by duration and `polly-standard` returns binary audio, so neither reports tokens. Cost for both comes from the `x-litellm-response-cost` header.
 
-**Optimizations applied:** image resizing before upload; per-section retrieval instead of whole manuals; tightened system prompts; capped response length; checklist caching keyed on model, revision and fault type; audio caching per step; model cascade on low confidence.
+### Optimized
 
----
+`TODO — Cluster F part 2`
 
-## Screenshots
-
-`TODO — add before CP3`
-
-| Screen | |
-|---|---|
-| Nameplate capture | `TODO` |
-| Confirm and correct | `TODO` |
-| Safety gate | `TODO` |
-| Step with audio | `TODO` |
-| Supervisor log | `TODO` |
+Two cache types are reported separately and must not be conflated: **provider cache** is a cheaper call that still writes an `ai_calls` row, while **our own cache** makes no call and writes no row at all.
 
 ---
 
@@ -234,79 +233,63 @@ Quality across the same runs: `TODO`.
 - Python 3.11 or later
 - A Nexus AI Platform API key issued by Navigate Labs
 
-### Install
-
 ```bash
 git clone https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator.git
 cd Revio_PlantDoc_Navigator
 
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-
 pip install -r requirements.txt
-```
 
-### Configure
-
-```bash
-cp .env.example .env
-```
-
-Then edit `.env` and set `NEXUS_API_KEY` and `NEXUS_BASE_URL`. `.env` is gitignored and must never be committed.
-
-### Run
-
-```bash
+cp .env.example .env             # then set NEXUS_API_KEY and NEXUS_BASE_URL
 uvicorn backend.main:app --reload
 ```
 
-Open `http://localhost:8000` on a phone or in a mobile-sized browser window. `GET /api/health` returns `{"status":"ok"}` without touching the DB or Nexus — useful for platform probes.
+Open `http://localhost:8000` for the landing page, `/app` for the technician app.
 
 ### Test
 
 ```bash
-pytest                           # 89 unit tests
-python eval/run_eval.py          # 17 end-to-end cases + 3 metrics (needs server running)
-python eval/injection/run_injection.py   # 10 injection tests (needs server running)
+pytest                                    # 90 tests
+python eval/run_eval.py                   # 24 cases, three metrics
+python eval/injection/run_injection.py    # 10 injection tests
+python scripts/token_report.py eval/results/<run>.json
+python scripts/verify_deploy.py https://plantdoc-navigator.onrender.com
 ```
 
 ---
 
 ## Deployment and data persistence
 
-Deployed via a [`render.yaml`](./render.yaml) blueprint — one web service that serves both the FastAPI backend and the static `frontend/` on the same URL. Secrets (`NEXUS_API_KEY`, `NEXUS_BASE_URL`, plus the optional `NEXUS_*_MODEL` overrides) are marked `sync: false`, so they live only in the Render dashboard and never in the repo.
+Deployed on Render as a Blueprint from `render.yaml`, Singapore region. `GET /api/health` is the health check and makes no database or Nexus call.
 
-**The deployed SQLite database is ephemeral.** Render's web tier resets the container filesystem on every deploy and on instance restarts, so a hosted `plantdoc.db` is wiped on the next push. The database is fine for end-to-end demo traffic within a single session, but anything you need to measure or quote — eval results, model-comparison numbers, injection outcomes — is produced **locally** against a persistent `plantdoc.db`, and the resulting artefacts are committed under [`eval/results/`](./eval/results/) and [`eval/injection/results.md`](./eval/injection/results.md). The deployed app is for interactive demos; the numbers in this README come from local runs.
-
-On a cold start the backend creates the schema if the SQLite file is missing (`backend/db.py::init_schema` uses `CREATE TABLE IF NOT EXISTS`), so a fresh container boots clean rather than 500-ing on the first request.
+**The deployed SQLite file is ephemeral** — Render wipes it on redeploy. All measurement runs are therefore performed locally against a persistent database, and the resulting artefacts are committed under `eval/results/` and `evidence/`.
 
 ---
 
 ## Data and licensing
 
-All manuals are **synthetic**, written for this project, in `data/manuals/`. No real manufacturer documentation is used, so there are no licensing issues.
+All manuals are **synthetic**, written for this project, in `data/manuals/`.
 
-| File | Status | Applies to build year |
+| File | Status | Applies to |
 |---|---|---|
-| `ax200_rev_a.json` | superseded | all years |
-| `ax200_rev_b.json` | approved | 2020 and earlier, and 2021 units with serial < 4400 |
-| `ax200_rev_c.json` | approved | 2022 and later, and 2021 units with serial ≥ 4400 |
+| `ax200_rev_a.json` | superseded | all years — exists to prove blocking works |
+| `ax200_rev_b.json` | approved | 2020 and earlier; 2021 below serial 4400 |
+| `ax200_rev_c.json` | approved | 2021 serial 4400 and above; 2022 and later |
 
-Rev A exists to prove superseded-revision blocking works. It must never be returned for live maintenance work. The serial-split at build year 2021 models a real-world running production cut-in and produces an `AMBIGUOUS` escalation when the serial cannot be read.
-
-No real plant data, personal records or confidential information is used anywhere in this project.
+No manufacturer documentation is used, so there are no licensing issues. No real plant data, personal records or confidential information appears anywhere in this project.
 
 ---
 
 ## Limitations
 
-- **Prototype only.** Not certified for real equipment. A real deployment would need validation against the site's own approved procedures, its safety rules, and customer sign-off on which manuals are approved.
-- **One machine model.** AX-200 across three revisions. `TODO — confirm this matches the approved DESIGN.md scope.`
-- **Synthetic manuals.** Real manuals are longer, less consistently structured, and harder to retrieve from.
-- **Nameplate reading in poor conditions** is the weakest link, mitigated by the confirm-and-correct step rather than solved.
-- **English only.**
-- **Advisory gauge reading.** The verify-zero-energy photo check is advisory; a human still confirms.
-- **No offline mode.** The app needs connectivity for every AI call not served from cache.
+- **Prototype only.** Not certified for real equipment. A real deployment would need validation against the site's own approved procedures and customer sign-off on which manuals are approved.
+- **One machine model** across three revisions. See `DESIGN.md` §8 for the scope reasoning.
+- **Synthetic manuals.** Real manuals are longer, less consistently structured and harder to retrieve from.
+- **Nameplate reading in poor conditions** is the weakest link. Mitigated by the confirm-and-correct step rather than solved.
+- **Citation validity does not imply relevance.** A model can cite real manual text that does not answer the fault. We mitigate this by model choice, not by code — see the model comparison above.
+- **Three evaluation cases are skipped** pending captured fixtures.
+- **English only. No offline mode.**
 
 ---
 
@@ -314,16 +297,17 @@ No real plant data, personal records or confidential information is used anywher
 
 ```
 backend/        FastAPI service, rules, gates, validators, sanitizer, Nexus adapter
-frontend/       mobile-first web app
+frontend/       landing page and six-screen technician app
 data/manuals/   synthetic page-tagged manuals
-eval/           15+ test cases, injection tests, runner, results
-evidence/       screenshots, token usage, model comparison, proofs.txt
-scripts/        probe and reporting utilities
+eval/           24 cases, injection tests, runner, results
+evidence/       token reports, upstream failure captures, screenshots
+scripts/        probes, token_report, compare_models, verify_deploy
 slides/         final presentation, max 7 slides
 ```
 
 ## Documentation
 
-- [`DESIGN.md`](./DESIGN.md) — approved design brief and subsequent changes
+- [`DESIGN.md`](./DESIGN.md) — approved design brief and changes
 - [`PROMPTS.md`](./PROMPTS.md) — final prompts, schemas, version history, optimization results
-- [`AI_USAGE.md`](./AI_USAGE.md) — AI coding assistant usage and development records
+- [`AI_USAGE.md`](./AI_USAGE.md) — AI coding assistant usage, three documented mistakes and their fixes
+- [`DEMO_CHECKLIST.md`](./DEMO_CHECKLIST.md) — pre-demonstration warm-up steps
