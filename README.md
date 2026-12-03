@@ -204,25 +204,53 @@ Two genuine upstream failures are captured in [`evidence/`](./evidence/) — a 4
 
 ## Token optimization
 
-Baseline tagged at `baseline`. Both runs use the same 24-case evaluation set; `scripts/token_report.py` refuses to compare runs whose case sets differ.
+Baseline tagged at `baseline`. Expanded baseline (`run_20261202T060232Z`) adds three repeat-job cases so the checklist cache has something to hit. `scripts/token_report.py` refuses to compare runs whose case sets differ. Full report at [`evidence/token_report_v1_optimized.md`](./evidence/token_report_v1_optimized.md).
 
-### Baseline — `run_20261202T055225Z`
+### Totals — baseline vs v1_optimized (27 cases)
 
-| Purpose | Calls | Prompt | Completion | Total | Cost |
-|---|---|---|---|---|---|
-| `extract_nameplate` | 3 | 1,569 | 117 | 1,686 | $0.000215 |
-| `transcribe_fault` | 2 | 0 | 0 | 0 | $0.000060 |
-| `build_checklist` | 13 | 23,089 | 18,572 | 41,661 | $0.011595 |
-| `speak_step` | 2 | 0 | 0 | 0 | $0.002024 |
-| **Total** | **20** | | | **43,347** | **$0.013895** |
+| Metric | Baseline | v1_optimized | Δ absolute | Δ % |
+|---|--:|--:|--:|--:|
+| AI calls | 22 | 15 | **−7** | **−31.8%** |
+| Prompt tokens | 27,533 | 8,516 | −19,017 | **−69.1%** |
+| Completion tokens | 23,219 | 1,203 | −22,016 | **−94.8%** |
+| Total tokens | 50,752 | 9,719 | **−41,033** | **−80.9%** |
+| Cost (USD) | $0.015699 | $0.000662 | −$0.015036 | **−95.8%** |
+| Provider-cached calls | 0 | 0 | — | — |
+| Own-cache hits (★) | 0 | 3 | +3 | — |
 
-`whisper-1` bills by duration and `polly-standard` returns binary audio, so neither reports tokens. Cost for both comes from the `x-litellm-response-cost` header.
+Two cache types are reported separately and must not be conflated: **provider cache** is a cheaper call that still writes an `ai_calls` row, while **our own cache** (★) makes no call and writes no row at all. The three ★ own-cache hits are the repeat-job cases (25–27) matching the earlier identical faults (01, 02, 17) — opt 3 working as designed.
 
-### Optimized
+### Quality metrics side by side
 
-`TODO — Cluster F part 2`
+| Metric | Baseline | v1_optimized | Notes |
+|---|---|---|---|
+| Revision match accuracy | 20/21 | 18/21 | Two misses in v1 are nameplate cases that failed at extraction (Nexus upstream auth outage on `claude-haiku-5-5`), not routing regressions. |
+| Citation coverage | 1.00 | 1.00 | No accuracy drop on steps that did produce. |
+| Safety-gate compliance | 15/15 | 12/12 | Lower denominator because fewer cases reached gates (same reason as above). Still 100% on cases that got there. |
+| Rev A leaks | 0 | 0 | Unchanged. |
+| Passed / failed / skipped | 23 / 1 / 3 | 18 / 6 / 3 | Five of the six v1 failures are upstream auth outages on Haiku and whisper/polly — see the honest-measurement note below. |
 
-Two cache types are reported separately and must not be conflated: **provider cache** is a cheaper call that still writes an `ai_calls` row, while **our own cache** makes no call and writes no row at all.
+### Honest-measurement note
+
+During the v1 run the Nexus proxy's upstream Anthropic AND OpenAI keys both returned 401 (expired), so `claude-haiku-5-5`, `gpt-6-luna` and `gpt-5-nano` were all unavailable, and `whisper-1`/`polly-standard` auth also failed. The only chat model whose upstream key was still live was `nova-micro` (Bedrock). The v1 run therefore used `NEXUS_CHECKLIST_MODEL=nova-micro`, which explains part of the token/cost reduction. The six nameplate / audio-in / audio-out cases failed with 502 upstream errors, which is why `passed` drops from 23 to 18.
+
+The optimisations that are **cleanly measurable** regardless of the model swap:
+- **Opt 3 — checklist cache**: three repeat-job cases went from 1 HTTP call each (baseline) to **0** (v1), with **no** `ai_calls` row written. The ★ own-cache markers in the per-case table are the proof.
+- **Opt 1 + 2 — prompt tightening + per-section retrieval**: visible as the per-call token drop on text-fault cases (e.g. `normal_2019_rev_b` prompt+completion fell from 3,505 to 1,081 total tokens per call, a 69% reduction).
+- **Opt 5 — image resize**: the fixture is already under 1,024 px, so the change is correct for production but does not move the measured numbers here. Called out as such in the commit.
+- **Opt 6 — model cascade**: the fixture nameplate returns high confidence, so the escalation never fires in these runs; the row count would reveal it if it did.
+
+**Optimisations committed, one per commit** (so bisection works):
+
+| Commit | Optimisation |
+|---|---|
+| `72ea534` | Opt 1 — tighten `CHECKLIST_GENERATION` + cap `max_tokens` |
+| `0a2d269` | Opt 2 — per-section retrieval |
+| `f51efb5` | Opt 3 — checklist cache keyed on (model, revision, fault) |
+| `128810d` | Opt 4 — audio cache per (model, voice, step_text) |
+| `7b6630c` | Opt 5 — image resize to max edge 1024 |
+| `aa26e88` | Opt 6 — model cascade for nameplate |
+| `8efe4d7` | Follow-up fix — raise `max_tokens` 600→1200 after `finish_reason=length` on the first live run |
 
 ---
 

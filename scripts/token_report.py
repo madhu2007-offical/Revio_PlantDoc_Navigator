@@ -118,6 +118,11 @@ def _aggregate_db(conn: sqlite3.Connection, job_ids: list[str]) -> dict[str, dic
 
 
 def _case_aggs_from_run(run: dict, conn: sqlite3.Connection) -> list[CaseAgg]:
+    """Prefer the aggregated ai_calls data embedded in each case of the run
+    JSON (run_eval.py snapshots it at eval time). Fall back to a fresh DB
+    query only if no embedded data is present. This way reports stay valid
+    even when plantdoc.db has been wiped between the baseline and optimised
+    runs — which happens every time we re-run."""
     cases = run.get("cases", [])
     job_ids = [c["job_id"] for c in cases if c.get("job_id")]
     db_agg = _aggregate_db(conn, job_ids)
@@ -125,26 +130,58 @@ def _case_aggs_from_run(run: dict, conn: sqlite3.Connection) -> list[CaseAgg]:
     for c in cases:
         a = CaseAgg(case_id=c["id"], job_id=c.get("job_id"))
         a.verdict = c.get("verdict")
-        # Pull the three per-case metrics where the eval recorded them.
         checks = c.get("checks") or {}
         a.revision_match = checks.get("revision_match") if "revision_match" in checks else None
         a.citation_coverage = c.get("citation_coverage")
         a.gate_compliance = c.get("gate_compliance")
-        # Aggregate DB rows for this job.
-        per = db_agg.get(a.job_id or "", {})
-        for purpose, d in per.items():
-            a.calls += d["calls"]
-            a.prompt_tokens += d["prompt_tokens"]
-            a.completion_tokens += d["completion_tokens"]
-            a.total_tokens += d["total_tokens"]
-            a.cost += d["cost"]
-            a.provider_cached_calls += d["provider_cached_calls"]
-            a.per_purpose[purpose] = d
-        # Case-level avg latency = cross-purpose arithmetic mean weighted by call count.
+
+        # Pull per-purpose data from the embedded case blob first, then
+        # overlay DB rows (which carry per-call latency the JSON summary
+        # doesn't). If the embedded blob has nothing, use whatever the DB
+        # still has.
+        embedded = (c.get("ai_calls") or {}).get("by_purpose") or {}
+        db_per = db_agg.get(a.job_id or "", {})
+        for purpose, d in embedded.items():
+            # The JSON's by_purpose entries carry: calls, prompt_tokens,
+            # completion_tokens, total_tokens, cost. No latency, no cached.
+            merged = {
+                "calls": d.get("calls", 0),
+                "prompt_tokens": d.get("prompt_tokens", 0) or 0,
+                "completion_tokens": d.get("completion_tokens", 0) or 0,
+                "total_tokens": d.get("total_tokens", 0) or 0,
+                "cost": float(d.get("cost", 0.0) or 0.0),
+                "avg_latency_ms": None,
+                "provider_cached_calls": 0,
+            }
+            # Prefer DB values for the fields the JSON doesn't carry.
+            db_row = db_per.get(purpose)
+            if db_row:
+                merged["avg_latency_ms"] = db_row["avg_latency_ms"]
+                merged["provider_cached_calls"] = db_row["provider_cached_calls"]
+            a.per_purpose[purpose] = merged
+            a.calls += merged["calls"]
+            a.prompt_tokens += merged["prompt_tokens"]
+            a.completion_tokens += merged["completion_tokens"]
+            a.total_tokens += merged["total_tokens"]
+            a.cost += merged["cost"]
+            a.provider_cached_calls += merged["provider_cached_calls"]
+
+        # If the embedded blob was empty but the DB has rows (same session),
+        # take those instead — they carry everything.
+        if not embedded:
+            for purpose, d in db_per.items():
+                a.calls += d["calls"]
+                a.prompt_tokens += d["prompt_tokens"]
+                a.completion_tokens += d["completion_tokens"]
+                a.total_tokens += d["total_tokens"]
+                a.cost += d["cost"]
+                a.provider_cached_calls += d["provider_cached_calls"]
+                a.per_purpose[purpose] = d
+
         total_lat_sum = 0.0
         total_lat_calls = 0
-        for d in per.values():
-            if d["avg_latency_ms"] is not None and d["calls"]:
+        for d in a.per_purpose.values():
+            if d.get("avg_latency_ms") is not None and d["calls"]:
                 total_lat_sum += d["avg_latency_ms"] * d["calls"]
                 total_lat_calls += d["calls"]
         a.avg_latency_ms = (total_lat_sum / total_lat_calls) if total_lat_calls else None
