@@ -39,17 +39,7 @@
 
 ---
 
-## Team
 
-| | |
-|---|---|
-| **Madhumitha K** | |
-| **Anureet Kaur** | |
-| **Muskan** | |
-
-Built for the **Navigate Labs Generative AI Level 1 Capstone** · Chandigarh University · Problem Statement 08 of 30.
-
----
 
 ## Contents
 
