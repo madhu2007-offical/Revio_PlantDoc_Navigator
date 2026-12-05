@@ -2,169 +2,763 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- maximum-scale removed intentionally: pinch-zoom matters for reading
-       safety text in a noisy plant. -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PlantDoc Navigator · App</title>
-
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem("plantdoc-theme");
-        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    })();
-  </script>
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/style.css">
-  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="/brand-mark.png">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #1B2A21;
+      background-color: #F6F5F0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background-color: #F6F5F0;
+      color: #1B2A21;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    :where(a:any-link, button, input, textarea, [tabindex]):focus-visible {
+      outline: 3px solid #1E4A36;
+      outline-offset: 2px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .icon {
+      inline-size: 18px;
+      block-size: 18px;
+      flex-shrink: 0;
+      stroke: #1F4D38;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      display: block;
+    }
+
+    /* Header matching index.html and machine-detail.html */
+    .app-header {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 30;
+      background-color: #E4EAE2;
+      border-block-end: 1px solid #E1E5DA;
+    }
+
+    .header-inner {
+      inline-size: 100%;
+      max-inline-size: 1440px;
+      margin-inline: auto;
+      padding: 10px clamp(16px, 2.5vw, 36px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #1B2A21;
+      min-block-size: 44px;
+    }
+
+    .brand-badge {
+      inline-size: 40px;
+      block-size: 40px;
+      border-radius: 10px;
+      background-color: #1E4A36;
+      padding: 4px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand__logo {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand__wordmark {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .brand__kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #46564B;
+      line-height: 1.05;
+    }
+
+    .brand__name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #1B2A21;
+      line-height: 1.2;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .link-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-block-size: 44px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      border: 1px solid #D6DFD5;
+      background-color: #FBFAF6;
+      color: #1B2A21;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .link-button:hover {
+      background-color: #D6DFD5;
+    }
+
+    /* Shell layout: 270px sidebar + main workspace matching machine-detail.html */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      min-block-size: calc(100dvh - 64px);
+    }
+
+    .sidebar {
+      background-color: #E4EAE2;
+      border-inline-end: 1px solid #E1E5DA;
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .sidebar-section-title {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #1B2A21;
+    }
+
+    .sidebar-section-desc {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: #46564B;
+    }
+
+    .stage-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stage-pill {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 500;
+      color: #46564B;
+    }
+
+    .stage-pill.is-here {
+      background-color: #FFFFFF;
+      border: 1px solid #E1E5DA;
+      color: #1B2A21;
+      font-weight: 600;
+      overflow: clip;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .stage-pill.is-here::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: 5px;
+      background-color: #1E4A36;
+    }
+
+    .sidebar-note {
+      margin-block-start: auto;
+      background-color: #F0EFC8;
+      border: 1px solid #DFDDB0;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #1B2A21;
+    }
+
+    .sidebar-note strong {
+      display: block;
+      margin-block-end: 6px;
+    }
+
+    .sidebar-note ul {
+      margin: 0;
+      padding-inline-start: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    main {
+      padding: 28px clamp(16px, 2.5vw, 36px) 64px;
+      inline-size: 100%;
+      min-inline-size: 0;
+    }
+
+    .screen {
+      display: none;
+      max-inline-size: 860px;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .screen h2 {
+      margin: 0;
+      font-size: clamp(22px, 2vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: #1B2A21;
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 15px;
+      color: #46564B;
+    }
+
+    .card {
+      background-color: #FBFAF6;
+      border: 1px solid #E1E5DA;
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #1B2A21;
+    }
+
+    .file-dropzone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-block-size: 220px;
+      padding: 28px;
+      border: 2px dashed #A9C2AD;
+      border-radius: 18px;
+      background-color: #FBFAF6;
+      color: #1B2A21;
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .file-dropzone:hover {
+      background-color: #E4EAE2;
+    }
+
+    .file-dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    form {
+      background-color: #FBFAF6;
+      border: 1px solid #E1E5DA;
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #46564B;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea {
+      inline-size: 100%;
+      min-block-size: 44px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #E1E5DA;
+      background-color: #FFFFFF;
+      color: #1B2A21;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    textarea {
+      min-block-size: 96px;
+      resize: vertical;
+    }
+
+    .confidence,
+    .matched,
+    .transcript {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: #1B2A21;
+    }
+
+    .matched:not(:empty) {
+      padding: 12px 16px;
+      border-radius: 12px;
+      background-color: #D6DFD5;
+      border: 1px solid #A9C2AD;
+    }
+
+    button.primary,
+    button.record,
+    button.danger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-block-size: 44px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      align-self: flex-start;
+    }
+
+    button.primary {
+      background-color: #1E4A36;
+      color: #FFFFFF;
+      border-color: #1E4A36;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background-color: #1F5238;
+    }
+
+    button.record {
+      background-color: #D6DFD5;
+      color: #1B2A21;
+      border-color: #A9C2AD;
+    }
+
+    button.record[data-state="recording"] {
+      background-color: #B8352A;
+      color: #FFFFFF;
+      border-color: #B8352A;
+    }
+
+    button.danger {
+      background-color: #FFFFFF;
+      color: #8E2A21;
+      border-color: #B8352A;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .status:not(:empty) {
+      padding: 12px 16px;
+      border-radius: 12px;
+      background-color: #E4EAE2;
+      border: 1px solid #D6DFD5;
+      color: #1B2A21;
+    }
+
+    .status[data-kind="error"]:not(:empty) {
+      background-color: #FFFFFF;
+      border-color: #B8352A;
+      color: #8E2A21;
+    }
+
+    .status[data-kind="success"]:not(:empty) {
+      background-color: #D6DFD5;
+      border-color: #A9C2AD;
+      color: #1B2A21;
+    }
+
+    .manual-quote,
+    .step-quote {
+      margin: 0;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border-inline-start: 4px solid #1E4A36;
+      background-color: #FBFAF6;
+      border-block: 1px solid #E1E5DA;
+      border-inline-end: 1px solid #E1E5DA;
+      font-size: 15px;
+      color: #1B2A21;
+    }
+
+    .steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .steps li.step {
+      background-color: #FBFAF6;
+      border: 1px solid #E1E5DA;
+      border-radius: 18px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .steps li.step.current {
+      background-color: #D6DFD5;
+      border-color: #A9C2AD;
+    }
+
+    .step-page {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #46564B;
+    }
+
+    .step-text {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1B2A21;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 18px;
+      border: 1px solid #E1E5DA;
+      background-color: #FBFAF6;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      text-align: start;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      border-block-end: 1px solid #E1E5DA;
+    }
+
+    th {
+      background-color: #E4EAE2;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #1B2A21;
+    }
+
+    tr.escalated td {
+      color: #8E2A21;
+      font-weight: 600;
+    }
+
+    @media (max-width: 860px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        border-inline-end: 0;
+        border-block-end: 1px solid #E1E5DA;
+        padding: 14px 16px;
+      }
+
+      .stage-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      }
+
+      .sidebar-note {
+        display: none;
+      }
+    }
+  </style>
 </head>
 <body class="app">
-<header class="app-header">
-  <a class="brand" href="/" aria-label="PlantDoc Navigator — home">
-    <img class="brand__logo" src="/logo.svg" alt="PlantDoc Navigator" width="36" height="36">
-    <span class="brand__wordmark">
-      <span class="brand__kicker">REVIO</span>
-      <span class="brand__name">PlantDoc Navigator</span>
-    </span>
-  </a>
-  <div class="nav-actions">
-    <div class="theme-switch" role="group" aria-label="Interface theme">
-      <button type="button" data-theme-set="dark" aria-pressed="false">Plant floor</button>
-      <button type="button" data-theme-set="light" aria-pressed="true">Printed manual</button>
+  <header class="app-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="PlantDoc Navigator — home">
+        <span class="brand-badge">
+          <img class="brand__logo" src="/brand-mark.png" alt="PlantDoc Navigator" width="32" height="32">
+        </span>
+        <span class="brand__wordmark">
+          <span class="brand__kicker">REVIO</span>
+          <span class="brand__name">PlantDoc Navigator</span>
+        </span>
+      </a>
+      <div class="nav-actions">
+        <a class="link-button" href="/">Overview</a>
+        <a class="link-button" href="/machine-detail.html">Machine Detail</a>
+        <button id="nav-supervisor" type="button" class="link-button">Supervisor</button>
+      </div>
     </div>
-    <button id="nav-supervisor" class="link-button">Supervisor</button>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Workflow stages">
+      <div>
+        <h2 class="sidebar-section-title">WORKFLOW</h2>
+        <p class="sidebar-section-desc">Code-enforced revision routing and gate locks</p>
+        <ol class="stage-list">
+          <li class="stage-pill is-here">1. Nameplate intake</li>
+          <li class="stage-pill">2. Confirm &amp; match</li>
+          <li class="stage-pill">3. Fault description</li>
+          <li class="stage-pill">4. Safety gates (1–3)</li>
+          <li class="stage-pill">5. Cited checklist</li>
+        </ol>
+      </div>
+
+      <div class="sidebar-note">
+        <strong>Safety Gate</strong>
+        <ul>
+          <li>Steps stay locked until a human confirms</li>
+          <li>Every step cites a manual page</li>
+          <li>Revision chosen by code, not AI</li>
+        </ul>
+      </div>
+    </aside>
+
+    <main>
+      <!-- 1. Nameplate capture -->
+      <section id="screen-nameplate" class="screen active">
+        <h2>1 — Nameplate photo</h2>
+        <p class="hint">Take a photo of the machine's nameplate, or pick one from your library.</p>
+        <label class="file-dropzone" for="nameplate-file">
+          <svg class="icon" style="inline-size:28px;block-size:28px;" aria-hidden="true" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="14" rx="3"/>
+            <circle cx="12" cy="12" r="3.5"/>
+          </svg>
+          <span>Tap to take a nameplate photo</span>
+          <input id="nameplate-file" type="file" accept="image/*" capture="environment">
+        </label>
+        <p class="status" data-kind="info"></p>
+      </section>
+
+      <!-- 2. Confirm and correct -->
+      <section id="screen-confirm" class="screen">
+        <h2>2 — Confirm the nameplate</h2>
+        <p class="hint">The vision model is advisory. Correct any field before submitting; nothing is matched until you do.</p>
+        <form id="confirm-form">
+          <label for="confirm-model">Model</label>
+          <input id="confirm-model" type="text" required>
+
+          <label for="confirm-serial">Serial</label>
+          <input id="confirm-serial" type="text">
+
+          <label for="confirm-year">Build year</label>
+          <input id="confirm-year" type="number" min="1900" max="2099" required>
+
+          <p class="confidence">Vision confidence: <span id="confirm-confidence">—</span></p>
+
+          <button type="submit" class="primary">Confirm and match revision</button>
+        </form>
+        <p class="status" data-kind="info"></p>
+        <p id="confirm-matched" class="matched"></p>
+      </section>
+
+      <!-- 3. Fault description -->
+      <section id="screen-fault" class="screen">
+        <h2>3 — Describe the fault</h2>
+        <p class="hint" id="fault-revision"></p>
+
+        <div class="card">
+          <h3>Record spoken fault</h3>
+          <button id="fault-record" type="button" class="record" data-state="idle">Record fault</button>
+          <p class="hint" id="fault-record-hint">Tap to start, tap again to stop.</p>
+        </div>
+
+        <div class="card">
+          <h3>Or type the fault</h3>
+          <p class="hint">Always available, not a fallback behind a mic failure.</p>
+          <textarea id="fault-text" rows="3" placeholder="e.g. unit is leaking oil from the bottom of the receiver"></textarea>
+          <button id="fault-text-submit" type="button" class="primary">Submit text fault</button>
+        </div>
+
+        <p class="status" data-kind="info"></p>
+        <p id="fault-transcript" class="transcript"></p>
+      </section>
+
+      <!-- 4. Gate -->
+      <section id="screen-gate" class="screen">
+        <h2 id="gate-name">Safety gate</h2>
+        <p class="hint">
+          <span id="gate-revision"></span> ·
+          <span id="gate-page"></span>
+        </p>
+        <blockquote class="manual-quote" id="gate-text"></blockquote>
+        <p class="hint">Reading complete? Confirm to continue. Later steps are not released until this gate is confirmed.</p>
+        <button id="gate-confirm" type="button" class="primary">I have completed this step</button>
+        <p class="status" data-kind="info"></p>
+      </section>
+
+      <!-- 5. Steps -->
+      <section id="screen-steps" class="screen">
+        <h2>Checklist</h2>
+        <p class="hint">
+          <span id="steps-revision"></span> ·
+          <span id="steps-progress">—</span>
+        </p>
+        <ol id="steps-list" class="steps"></ol>
+        <div class="nav-actions">
+          <button id="step-confirm" type="button" class="primary">Mark current step done</button>
+          <button id="step-mismatch" type="button" class="danger">Machine does not match manual</button>
+        </div>
+        <p class="status" data-kind="info"></p>
+      </section>
+
+      <!-- Paused -->
+      <section id="screen-paused" class="screen">
+        <h2>Paused — machine does not match manual</h2>
+        <p class="hint">Reason recorded: <span id="paused-reason"></span></p>
+        <p class="hint">A supervisor will review before this job resumes.</p>
+        <button id="nav-home-from-paused" type="button" class="primary">Start a new job</button>
+      </section>
+
+      <!-- Done -->
+      <section id="screen-done" class="screen">
+        <h2>Checklist complete</h2>
+        <p class="hint">All steps confirmed and all gates recorded.</p>
+        <button id="nav-home-from-done" type="button" class="primary">Start a new job</button>
+      </section>
+
+      <!-- Supervisor -->
+      <section id="screen-supervisor" class="screen">
+        <h2>Supervisor view</h2>
+        <p class="hint">All jobs with revision used, gates confirmed, and escalations.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Job</th>
+                <th>Model</th>
+                <th>Year</th>
+                <th>Revision</th>
+                <th>State</th>
+                <th>Status</th>
+                <th>Gates</th>
+                <th>Escalations</th>
+              </tr>
+            </thead>
+            <tbody id="supervisor-tbody"></tbody>
+          </table>
+        </div>
+        <button id="nav-back-from-supervisor" type="button" class="primary">Back</button>
+      </section>
+    </main>
   </div>
-</header>
-<div class="hazard" role="presentation"></div>
 
-<main>
-
-  <!-- 1. Nameplate capture -->
-  <section id="screen-nameplate" class="screen active">
-    <h2>1 — Nameplate photo</h2>
-    <p class="hint">Take a photo of the machine's nameplate, or pick one from your library.</p>
-    <label class="file-dropzone" for="nameplate-file">
-      <span>Tap to take a nameplate photo</span>
-      <input id="nameplate-file" type="file" accept="image/*" capture="environment">
-    </label>
-    <p class="status" data-kind="info"></p>
-  </section>
-
-  <!-- 2. Confirm and correct -->
-  <section id="screen-confirm" class="screen">
-    <h2>2 — Confirm the nameplate</h2>
-    <p class="hint">The vision model is advisory. Correct any field before submitting; nothing is matched until you do.</p>
-    <form id="confirm-form">
-      <label for="confirm-model">Model</label>
-      <input id="confirm-model" type="text" required>
-
-      <label for="confirm-serial">Serial</label>
-      <input id="confirm-serial" type="text">
-
-      <label for="confirm-year">Build year</label>
-      <input id="confirm-year" type="number" min="1900" max="2099" required>
-
-      <p class="confidence">Vision confidence: <span id="confirm-confidence">—</span></p>
-
-      <button type="submit" class="primary">Confirm and match revision</button>
-    </form>
-    <p class="status" data-kind="info"></p>
-    <p id="confirm-matched" class="matched"></p>
-  </section>
-
-  <!-- 3. Fault description -->
-  <section id="screen-fault" class="screen">
-    <h2>3 — Describe the fault</h2>
-    <p class="hint" id="fault-revision"></p>
-
-    <div class="card">
-      <h3>Record spoken fault</h3>
-      <button id="fault-record" class="record" data-state="idle">Record fault</button>
-      <p class="hint" id="fault-record-hint">Tap to start, tap again to stop.</p>
-    </div>
-
-    <div class="card">
-      <h3>Or type the fault</h3>
-      <p class="hint">Always available, not a fallback behind a mic failure.</p>
-      <textarea id="fault-text" rows="3" placeholder="e.g. unit is leaking oil from the bottom of the receiver"></textarea>
-      <button id="fault-text-submit" class="primary">Submit text fault</button>
-    </div>
-
-    <p class="status" data-kind="info"></p>
-    <p id="fault-transcript" class="transcript"></p>
-  </section>
-
-  <!-- 4. Gate -->
-  <section id="screen-gate" class="screen">
-    <h2 id="gate-name">Safety gate</h2>
-    <p class="hint">
-      <span id="gate-revision"></span> ·
-      <span id="gate-page"></span>
-    </p>
-    <blockquote class="manual-quote" id="gate-text"></blockquote>
-    <p class="hint">Reading complete? Confirm to continue. Later steps are not released until this gate is confirmed.</p>
-    <button id="gate-confirm" class="primary">I have completed this step</button>
-    <p class="status" data-kind="info"></p>
-  </section>
-
-  <!-- 5. Steps -->
-  <section id="screen-steps" class="screen">
-    <h2>Checklist</h2>
-    <p class="hint">
-      <span id="steps-revision"></span> ·
-      <span id="steps-progress">—</span>
-    </p>
-    <ol id="steps-list" class="steps"></ol>
-    <button id="step-confirm" class="primary">Mark current step done</button>
-    <button id="step-mismatch" class="danger">Machine does not match manual</button>
-    <p class="status" data-kind="info"></p>
-  </section>
-
-  <!-- Paused -->
-  <section id="screen-paused" class="screen">
-    <h2>Paused — machine does not match manual</h2>
-    <p class="hint">Reason recorded: <span id="paused-reason"></span></p>
-    <p class="hint">A supervisor will review before this job resumes.</p>
-    <button id="nav-home-from-paused" class="primary">Start a new job</button>
-  </section>
-
-  <!-- Done -->
-  <section id="screen-done" class="screen">
-    <h2>Checklist complete</h2>
-    <p class="hint">All steps confirmed and all gates recorded.</p>
-    <button id="nav-home-from-done" class="primary">Start a new job</button>
-  </section>
-
-  <!-- Supervisor -->
-  <section id="screen-supervisor" class="screen">
-    <h2>Supervisor view</h2>
-    <p class="hint">All jobs with revision used, gates confirmed, and escalations.</p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Job</th>
-            <th>Model</th>
-            <th>Year</th>
-            <th>Revision</th>
-            <th>State</th>
-            <th>Status</th>
-            <th>Gates</th>
-            <th>Escalations</th>
-          </tr>
-        </thead>
-        <tbody id="supervisor-tbody"></tbody>
-      </table>
-    </div>
-    <button id="nav-back-from-supervisor" class="primary">Back</button>
-  </section>
-
-</main>
-
-<script src="/app.js"></script>
+  <script src="/app.js"></script>
+  <script>
+    (function () {
+      var map = {
+        "screen-nameplate": 0,
+        "screen-confirm": 1,
+        "screen-fault": 2,
+        "screen-gate": 3,
+        "screen-steps": 4,
+        "screen-done": 4
+      };
+      var pills = document.querySelectorAll(".stage-pill");
+      function syncStages() {
+        var active = document.querySelector(".screen.active");
+        if (!active) return;
+        var idx = map[active.id];
+        pills.forEach(function (p, i) {
+          p.classList.toggle("is-here", i === idx);
+        });
+      }
+      var obs = new MutationObserver(syncStages);
+      document.querySelectorAll(".screen").forEach(function (s) {
+        obs.observe(s, { attributes: true, attributeFilter: ["class"] });
+      });
+      syncStages();
+    })();
+  </script>
 </body>
 </html>

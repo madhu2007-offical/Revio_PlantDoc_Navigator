@@ -1,0 +1,1992 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AX-200 Air Compressor - Drain Fault | PlantDoc Navigator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="/brand-mark.png">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #1B2A21;
+      background-color: #F6F5F0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background-color: #F6F5F0;
+      color: #1B2A21;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link:focus-visible {
+      position: fixed;
+      inset-block-start: 12px;
+      inset-inline-start: 12px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #1E4A36;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    :where(a:any-link, button, input, [tabindex]):focus-visible {
+      outline: 3px solid #1E4A36;
+      outline-offset: 2px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* App Shell: 270px sidebar + fluid main workspace */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      min-block-size: 100dvh;
+      background-color: #F6F5F0;
+    }
+
+    /* Left Sidebar (#E4EAE2 light sage, Image 2 aesthetic + Image 1 hierarchy) */
+    .sidebar {
+      background-color: #E4EAE2;
+      border-inline-end: 1px solid #E1E5DA;
+      padding: 22px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-inline: 8px;
+      text-decoration: none;
+      color: #1B2A21;
+    }
+
+    .brand-badge {
+      inline-size: 40px;
+      block-size: 40px;
+      border-radius: 10px;
+      background-color: #1E4A36;
+      padding: 4px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .brand-name {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: #1B2A21;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      font-weight: 400;
+      color: #46564B;
+      line-height: 1.3;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex: 1 1 auto;
+    }
+
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-group-header {
+      padding-inline: 10px;
+      margin-block-end: 6px;
+    }
+
+    .nav-group-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .nav-group-title-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-group-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #1B2A21;
+    }
+
+    .nav-group-desc {
+      margin: 4px 0 0;
+      font-size: 13px;
+      font-weight: 400;
+      line-height: 1.35;
+      color: #46564B;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      inline-size: 100%;
+      min-block-size: 44px;
+      padding: 10px 14px 10px 16px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      background: transparent;
+      color: #1B2A21;
+      font-size: 17px;
+      font-weight: 500;
+      line-height: 1.3;
+      text-align: start;
+      text-decoration: none;
+      transition: background-color 0.15s ease;
+    }
+
+    .nav-item:hover:not(.is-active) {
+      background-color: #D6DFD5;
+    }
+
+    /* Active item white with 5px dark-green bar on left edge (Img 2) */
+    .nav-item.is-active {
+      background-color: #FFFFFF;
+      border-color: #E1E5DA;
+      font-weight: 600;
+      overflow: clip;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .nav-item.is-active::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: 5px;
+      background-color: #1E4A36;
+    }
+
+    .icon {
+      inline-size: 20px;
+      block-size: 20px;
+      flex-shrink: 0;
+      stroke: #1F4D38;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      display: block;
+    }
+
+    .icon-sm {
+      inline-size: 16px;
+      block-size: 16px;
+    }
+
+    .icon-white {
+      stroke: #FFFFFF;
+    }
+
+    /* Bottom user profile + footer (Img 1 layout) */
+    .sidebar-bottom {
+      margin-block-start: auto;
+      padding-block-start: 14px;
+      border-block-start: 1px solid #D6DFD5;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .profile-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 8px;
+    }
+
+    .avatar {
+      inline-size: 38px;
+      block-size: 38px;
+      border-radius: 999px;
+      background-color: #1E4A36;
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .profile-meta {
+      display: flex;
+      flex-direction: column;
+      min-inline-size: 0;
+      flex: 1 1 auto;
+    }
+
+    .profile-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1B2A21;
+      line-height: 1.25;
+    }
+
+    .profile-role {
+      font-size: 13px;
+      color: #46564B;
+      line-height: 1.3;
+    }
+
+    .sidebar-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 8px 0;
+      border-block-start: 1px solid #D6DFD5;
+    }
+
+    .footer-brand {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #1B2A21;
+    }
+
+    .footer-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1px solid #D6DFD5;
+      background-color: #FBFAF6;
+      font-size: 13px;
+      font-weight: 500;
+      color: #46564B;
+    }
+
+    .help-btn {
+      inline-size: 44px;
+      block-size: 44px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      display: grid;
+      place-items: center;
+    }
+
+    .help-btn:hover {
+      background-color: #D6DFD5;
+    }
+
+    /* Main Content Area (Img 1 layout on #F6F5F0 canvas — full fluid width, no right gap) */
+    .main-area {
+      position: relative;
+      padding: 24px clamp(16px, 2.5vw, 36px) 104px;
+      inline-size: 100%;
+      min-inline-size: 0;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-block-size: 44px;
+      padding: 6px 12px 6px 6px;
+      margin-inline-start: -6px;
+      border-radius: 12px;
+      color: #1B2A21;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .back-link:hover {
+      background-color: #E4EAE2;
+    }
+
+    /* Header + Top-Right Sticky Note */
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 292px;
+      gap: 28px;
+      align-items: start;
+      margin-block-start: 6px;
+      margin-block-end: 24px;
+    }
+
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+      color: #1B2A21;
+    }
+
+    .page-desc {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 400;
+      color: #46564B;
+      max-inline-size: 62ch;
+    }
+
+    .page-model-meta {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 500;
+      color: #46564B;
+    }
+
+    /* Yellow-sage sticky note, top right (Img 1) */
+    .sticky-note {
+      background-color: #F0EFC8;
+      border: 1px solid #DFDDB0;
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .sticky-note[hidden] {
+      display: none;
+    }
+
+    .sticky-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-block-end: 8px;
+    }
+
+    .sticky-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #1B2A21;
+    }
+
+    .sticky-close {
+      inline-size: 32px;
+      block-size: 32px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      display: grid;
+      place-items: center;
+    }
+
+    .sticky-close:hover {
+      background-color: #E4E2B8;
+    }
+
+    .sticky-list {
+      margin: 0;
+      padding-inline-start: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #1B2A21;
+    }
+
+    /* Row of 3 Stat Cards (Img 1 layout + Img 2 sage/light-sage/forest card colours) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-block-end: 24px;
+    }
+
+    .stat-card {
+      border-radius: 18px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .stat-card--sage {
+      background-color: #A9C2AD;
+      border: 1px solid #97B39C;
+      color: #1B2A21;
+    }
+
+    .stat-card--light-sage {
+      background-color: #D6DFD5;
+      border: 1px solid #C6D2C5;
+      color: #1B2A21;
+    }
+
+    .stat-card--accent {
+      background-color: #1E4A36;
+      border: 1px solid #1E4A36;
+      color: #FFFFFF;
+    }
+
+    .stat-label-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: #46564B;
+    }
+
+    .stat-card--sage .stat-label {
+      color: #1B2A21;
+    }
+
+    .stat-card--accent .stat-label {
+      color: #E4EAE2;
+    }
+
+    .stat-value {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .stat-meta {
+      margin: 0;
+      font-size: 13px;
+      color: #46564B;
+    }
+
+    .stat-card--sage .stat-meta {
+      color: #1B2A21;
+    }
+
+    .stat-card--accent .stat-meta {
+      color: #D6DFD5;
+    }
+
+    /* Progress bar: #1F5238 dark, #5F9566 mid, #A9C2AD light, track #E4EAE2 */
+    .gate-progress-track {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 4px;
+      border-radius: 999px;
+      background-color: #E4EAE2;
+    }
+
+    .gate-segment {
+      block-size: 7px;
+      border-radius: 999px;
+      background-color: #A9C2AD;
+    }
+
+    .gate-segment.is-done {
+      background-color: #1F5238;
+    }
+
+    .gate-segment.is-current {
+      background-color: #5F9566;
+    }
+
+    /* Tab Bar Pill Group (Img 1) */
+    .tab-bar-wrap {
+      margin-block-end: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .tab-pill-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background-color: #E4EAE2;
+      border: 1px solid #E1E5DA;
+    }
+
+    .tab-btn {
+      min-block-size: 44px;
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: #46564B;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.2;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn:hover:not([aria-selected="true"]) {
+      color: #1B2A21;
+      background-color: #D6DFD5;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background-color: #1E4A36;
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .restore-note-btn {
+      min-block-size: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid #E1E5DA;
+      background-color: #FBFAF6;
+      color: #1B2A21;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .restore-note-btn[hidden] {
+      display: none;
+    }
+
+    /* Two side-by-side detail cards (Img 1) */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .panel[hidden] {
+      display: none;
+    }
+
+    .card {
+      background-color: #FBFAF6;
+      border: 1px solid #E1E5DA;
+      border-radius: 18px;
+      padding: 24px 26px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.28;
+      color: #1B2A21;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background-color: #E4EAE2;
+      color: #1B2A21;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+
+    .chip--alert {
+      background-color: #FFFFFF;
+      border: 1px solid #E1E5DA;
+      color: #8E2A21;
+    }
+
+    /* Centered dashed placeholder box matching Img 1's Machine QR Code card */
+    .photo-box-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 auto;
+      padding-block: 6px;
+    }
+
+    .photo-box {
+      inline-size: min(260px, 100%);
+      aspect-ratio: 1 / 1;
+      border: 2px dashed #A9C2AD;
+      border-radius: 14px;
+      background-color: #F6F5F0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+      position: relative;
+      overflow: clip;
+    }
+
+    .photo-box img.preview-img {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    .photo-placeholder-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      color: #1B2A21;
+    }
+
+    .photo-placeholder-sub {
+      margin: 0;
+      font-size: 13px;
+      color: #46564B;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-block-size: 44px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.2;
+      border: 1px solid transparent;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background-color: #1E4A36;
+      color: #FFFFFF;
+      border-color: #1E4A36;
+    }
+
+    .btn-primary:hover {
+      background-color: #1F5238;
+    }
+
+    .btn-secondary {
+      background-color: #E4EAE2;
+      color: #1B2A21;
+      border-color: #D6DFD5;
+    }
+
+    .btn-secondary:hover {
+      background-color: #D6DFD5;
+    }
+
+    /* 2x2 Machine Information Grid (clean Img 1 spec + 10px input fields) */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 24px;
+      padding-block: 4px;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .info-label {
+      font-size: 13px;
+      font-weight: 400;
+      color: #46564B;
+    }
+
+    .info-input {
+      inline-size: 100%;
+      min-block-size: 44px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid #E1E5DA;
+      background-color: #FFFFFF;
+      color: #1B2A21;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .card-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-block-start: auto;
+      padding-block-start: 6px;
+    }
+
+    .card-meta-note {
+      font-size: 13px;
+      color: #46564B;
+    }
+
+    /* Secondary Tab Panels */
+    .stack-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .gate-row {
+      padding: 18px 20px;
+      border-radius: 14px;
+      background-color: #F6F5F0;
+      border: 1px solid #E1E5DA;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .gate-row--active {
+      background-color: #D6DFD5;
+      border-color: #A9C2AD;
+    }
+
+    .gate-row-title {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #1B2A21;
+    }
+
+    .gate-row-desc {
+      margin: 0;
+      font-size: 13px;
+      color: #46564B;
+    }
+
+    .log-table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid #E1E5DA;
+      background-color: #FFFFFF;
+    }
+
+    .log-table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      text-align: start;
+      font-size: 15px;
+    }
+
+    .log-table th,
+    .log-table td {
+      padding: 12px 16px;
+      border-block-end: 1px solid #E1E5DA;
+    }
+
+    .log-table th {
+      background-color: #E4EAE2;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #1B2A21;
+    }
+
+    .log-table tr:last-child td {
+      border-block-end: 0;
+    }
+
+    /* Two floating circular buttons stacked vertically bottom right (Img 1) */
+    .fab-cluster {
+      position: fixed;
+      inset-block-end: 24px;
+      inset-inline-end: 24px;
+      z-index: 40;
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+    }
+
+    .fab-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .fab-btn {
+      position: relative;
+      inline-size: 50px;
+      block-size: 50px;
+      min-inline-size: 44px;
+      min-block-size: 44px;
+      border-radius: 999px;
+      background-color: #FBFAF6;
+      border: 1px solid #E1E5DA;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      display: grid;
+      place-items: center;
+    }
+
+    .fab-btn:hover {
+      background-color: #E4EAE2;
+    }
+
+    .fab-badge {
+      position: absolute;
+      inset-block-start: -4px;
+      inset-inline-end: -4px;
+      min-inline-size: 21px;
+      block-size: 21px;
+      padding-inline: 5px;
+      border-radius: 999px;
+      background-color: #B8352A;
+      color: #FFFFFF;
+      border: 2px solid #F6F5F0;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 17px;
+      text-align: center;
+    }
+
+    .fab-popover {
+      inline-size: min(320px, calc(100vw - 96px));
+      background-color: #FBFAF6;
+      border: 1px solid #E1E5DA;
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .fab-popover[hidden] {
+      display: none;
+    }
+
+    .fab-popover-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-block-end: 10px;
+    }
+
+    .fab-popover-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: #1B2A21;
+    }
+
+    .fab-popover-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .fab-popover-item {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background-color: #F6F5F0;
+      border: 1px solid #E1E5DA;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      font-size: 13px;
+      color: #1B2A21;
+    }
+
+    @media (max-width: 1080px) {
+      .main-area {
+        padding: 24px 24px 104px;
+      }
+
+      .page-header {
+        grid-template-columns: 1fr;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Phone width: sidebar stacks above content, cards go to one column */
+    @media (max-width: 768px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        border-inline-end: 0;
+        border-block-end: 1px solid #E1E5DA;
+        padding: 18px 16px;
+        gap: 16px;
+      }
+
+      .sidebar-nav {
+        gap: 14px;
+      }
+
+      .nav-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 6px;
+      }
+
+      .main-area {
+        padding: 20px 16px 104px;
+      }
+
+      .page-title {
+        font-size: 28px;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .tab-pill-group {
+        inline-size: 100%;
+      }
+
+      .tab-btn {
+        flex: 1 1 auto;
+        text-align: center;
+      }
+    }
+
+    @media (forced-colors: active) {
+      .nav-item.is-active,
+      .tab-btn[aria-selected="true"],
+      .card,
+      .stat-card,
+      .sticky-note {
+        border: 2px solid CanvasText;
+      }
+      .nav-item.is-active::before {
+        background-color: Highlight;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#main-content">Skip to main content</a>
+
+  <div class="app-shell">
+    <!-- Left Sidebar (~270px) -->
+    <aside class="sidebar" aria-label="Application navigation">
+      <a class="brand" href="/">
+        <span class="brand-badge">
+          <img class="brand-mark" src="/brand-mark.png" alt="PlantDoc Navigator mark" width="32" height="32">
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">PlantDoc Navigator</span>
+          <span class="brand-sub">Safety Procedures</span>
+        </span>
+      </a>
+
+      <nav class="sidebar-nav" aria-label="Primary sections">
+        <section class="nav-group" aria-labelledby="nav-jobs">
+          <div class="nav-group-header">
+            <div class="nav-group-title-row">
+              <div class="nav-group-title-left">
+                <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+                  <rect x="4" y="4" width="6" height="6" rx="1"/>
+                  <rect x="14" y="4" width="6" height="6" rx="1"/>
+                  <rect x="4" y="14" width="6" height="6" rx="1"/>
+                  <rect x="14" y="14" width="6" height="6" rx="1"/>
+                </svg>
+                <h2 id="nav-jobs" class="nav-group-title">JOBS</h2>
+              </div>
+              <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </div>
+            <p class="nav-group-desc">Intake, live queues and escalations</p>
+          </div>
+          <ul class="nav-list">
+            <li>
+              <button type="button" class="nav-item" data-nav="New Job">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                  <rect x="4" y="4" width="16" height="16" rx="3"/>
+                  <path d="M12 8v8M8 12h8"/>
+                </svg>
+                <span>New Job</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-item is-active" data-nav="Active Jobs" aria-current="page">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                  <rect x="9" y="3" width="6" height="4" rx="1"/>
+                  <path d="M9 12h6M9 16h4"/>
+                </svg>
+                <span>Active Jobs</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-item" data-nav="Escalations">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+                  <path d="M12 9v4M12 17h.01"/>
+                </svg>
+                <span>Escalations</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <section class="nav-group" aria-labelledby="nav-safety">
+          <div class="nav-group-header">
+            <div class="nav-group-title-row">
+              <div class="nav-group-title-left">
+                <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 3 4 7v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z"/>
+                </svg>
+                <h2 id="nav-safety" class="nav-group-title">SAFETY</h2>
+              </div>
+              <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </div>
+            <p class="nav-group-desc">Gate locks and deterministic routing</p>
+          </div>
+          <ul class="nav-list">
+            <li>
+              <button type="button" class="nav-item" data-nav="Safety Gates">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 3 4 7v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10V7l-8-4Z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span>Safety Gates</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-item" data-nav="Revision Rules">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                  <circle cx="6" cy="6" r="2.5"/>
+                  <circle cx="18" cy="6" r="2.5"/>
+                  <circle cx="6" cy="18" r="2.5"/>
+                  <path d="M6 8.5v7M18 8.5c0 4.5-6 4-12 7"/>
+                </svg>
+                <span>Revision Rules</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <section class="nav-group" aria-labelledby="nav-library">
+          <div class="nav-group-header">
+            <div class="nav-group-title-row">
+              <div class="nav-group-title-left">
+                <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/>
+                </svg>
+                <h2 id="nav-library" class="nav-group-title">LIBRARY</h2>
+              </div>
+              <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </div>
+            <p class="nav-group-desc">Approved and superseded manuals</p>
+          </div>
+          <ul class="nav-list">
+            <li>
+              <button type="button" class="nav-item" data-nav="Manuals">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/>
+                  <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>
+                </svg>
+                <span>Manuals</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-item" data-nav="Revisions">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="m12 3 8 4.5-8 4.5-8-4.5L12 3Z"/>
+                  <path d="m4 12 8 4.5 8-4.5"/>
+                  <path d="m4 16.5 8 4.5 8-4.5"/>
+                </svg>
+                <span>Revisions</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="profile-row">
+          <div class="avatar" aria-hidden="true">AK</div>
+          <div class="profile-meta">
+            <span class="profile-name">Arjun Kumar</span>
+            <span class="profile-role">Technician</span>
+          </div>
+          <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="3.5"/>
+            <path d="M5 20a7 7 0 0 1 14 0"/>
+          </svg>
+        </div>
+
+        <div class="sidebar-footer">
+          <span class="footer-brand">PlantDoc</span>
+          <div class="footer-controls">
+            <span class="lang-pill">EN</span>
+            <button type="button" class="help-btn" id="help-toggle" aria-label="Help and safety notice">
+              <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M9.5 9a2.5 2.5 0 0 1 5 1c0 1.5-2.5 2-2.5 3.5"/>
+                <path d="M12 17h.01"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-area" id="main-content">
+      <a class="back-link" href="/app">
+        <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M19 12H5M11 6l-6 6 6 6"/>
+        </svg>
+        <span>Back to Jobs</span>
+      </a>
+
+      <header class="page-header">
+        <div class="title-block">
+          <h1 class="page-title">AX-200 Air Compressor - Drain Fault</h1>
+          <p class="page-desc">Electronic solenoid drain on a separate 24 VDC circuit; dual lockout gates stay locked until confirmed.</p>
+          <p class="page-model-meta">Model: AX-200</p>
+        </div>
+
+        <!-- Yellow-sage sticky note, top right -->
+        <aside class="sticky-note" id="safety-sticky-note" aria-label="Safety Gate rules">
+          <div class="sticky-header">
+            <h2 class="sticky-title">Safety Gate</h2>
+            <button type="button" class="sticky-close" id="dismiss-sticky" aria-label="Close Safety Gate note">
+              <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <ul class="sticky-list">
+            <li>Steps stay locked until a human confirms</li>
+            <li>Every step cites a manual page</li>
+            <li>Revision chosen by code, not AI</li>
+          </ul>
+        </aside>
+      </header>
+
+      <!-- Row of 3 Stat Cards (Img 2 Sage / Light Sage / Deep Forest Accent) -->
+      <section class="stats-grid" aria-label="Machine summary metrics">
+        <article class="stat-card stat-card--sage">
+          <div class="stat-label-row">
+            <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/>
+              <path d="M9 9h6M9 13h4"/>
+            </svg>
+            <span class="stat-label">Revision Matched</span>
+          </div>
+          <p class="stat-value" id="stat-revision">Rev C</p>
+          <p class="stat-meta" id="stat-revision-meta">Approved · Supersedes Rev A</p>
+        </article>
+
+        <article class="stat-card stat-card--light-sage">
+          <div class="stat-label-row">
+            <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="4" y="6" width="16" height="12" rx="2"/>
+              <path d="M8 10h8M8 14h5"/>
+            </svg>
+            <span class="stat-label">Build Year / Serial</span>
+          </div>
+          <p class="stat-value" id="stat-year-serial">2022 / 4412</p>
+          <p class="stat-meta" id="stat-rule-meta">Rule: 2022+ (SN &ge; 4400)</p>
+        </article>
+
+        <article class="stat-card stat-card--accent">
+          <div class="stat-label-row">
+            <svg class="icon icon-sm icon-white" aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="5" y="11" width="14" height="9" rx="2"/>
+              <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+            </svg>
+            <span class="stat-label">Gate Status</span>
+          </div>
+          <p class="stat-value" id="stat-gate-value">Gate 1 of 3</p>
+          <div class="gate-progress-track" id="stat-gate-track" role="img" aria-label="Gate progress: 1 of 3 active">
+            <span class="gate-segment is-done"></span>
+            <span class="gate-segment is-current"></span>
+            <span class="gate-segment"></span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Tab Bar in a Pill Group -->
+      <div class="tab-bar-wrap">
+        <div class="tab-pill-group" role="tablist" aria-label="Job views">
+          <button type="button" class="tab-btn" role="tab" id="tab-details" aria-selected="true" aria-controls="panel-details">Details</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-gates" aria-selected="false" aria-controls="panel-gates" tabindex="-1">Safety Gates</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-checklist" aria-selected="false" aria-controls="panel-checklist" tabindex="-1">Checklist</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-log" aria-selected="false" aria-controls="panel-log" tabindex="-1">Supervisor Log</button>
+        </div>
+
+        <button type="button" class="restore-note-btn" id="restore-sticky" hidden>Show Safety Gate note</button>
+      </div>
+
+      <!-- Details Panel: Two Cards Side by Side -->
+      <section class="panel" id="panel-details" role="tabpanel" aria-labelledby="tab-details">
+        <div class="detail-grid">
+          <!-- Left Card: Nameplate Photo -->
+          <article class="card">
+            <div class="card-header">
+              <div class="card-title-wrap">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/>
+                  <rect x="8" y="8" width="8" height="8" rx="1.5"/>
+                </svg>
+                <h2 class="card-title">Nameplate Photo</h2>
+              </div>
+              <span class="chip">Read by Nexus vision</span>
+            </div>
+
+            <div class="photo-box-wrap">
+              <div class="photo-box" id="nameplate-dropzone">
+                <svg class="icon" style="inline-size:32px;block-size:32px;" aria-hidden="true" viewBox="0 0 24 24">
+                  <rect x="3" y="5" width="18" height="14" rx="3"/>
+                  <circle cx="12" cy="12" r="3.5"/>
+                  <path d="M17 8.5h.01"/>
+                </svg>
+                <p class="photo-placeholder-title" id="nameplate-title">AX-200 nameplate</p>
+                <p class="photo-placeholder-sub" id="nameplate-confidence">Confidence 0.96</p>
+                <label class="btn btn-secondary" for="nameplate-upload">
+                  <span>Replace photo</span>
+                  <input id="nameplate-upload" type="file" accept="image/*" class="visually-hidden">
+                </label>
+              </div>
+            </div>
+          </article>
+
+          <!-- Right Card: Machine Information (2x2 Grid) -->
+          <article class="card">
+            <div class="card-header">
+              <h2 class="card-title">Machine Information</h2>
+            </div>
+
+            <div class="info-grid">
+              <div class="info-item">
+                <label class="info-label" for="info-model">Model</label>
+                <input id="info-model" class="info-input" type="text" value="AX-200">
+              </div>
+              <div class="info-item">
+                <label class="info-label" for="info-serial">Serial Number</label>
+                <input id="info-serial" class="info-input" type="text" value="4412">
+              </div>
+              <div class="info-item">
+                <label class="info-label" for="info-year">Build Year</label>
+                <input id="info-year" class="info-input" type="text" value="2022">
+              </div>
+              <div class="info-item">
+                <label class="info-label" for="info-revision">Manual Revision</label>
+                <input id="info-revision" class="info-input" type="text" value="Rev C" readonly>
+              </div>
+            </div>
+
+            <div class="card-footer-row">
+              <span class="card-meta-note" id="details-status-note">24 VDC solenoid circuit · Breaker CB-7 lockout required</span>
+              <button type="button" class="btn btn-primary" id="btn-to-gates">Proceed to Gate 1</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Safety Gates Panel -->
+      <section class="panel" id="panel-gates" role="tabpanel" aria-labelledby="tab-gates" hidden>
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Safety Gate State Machine</h2>
+            <span class="chip" id="gates-state-chip">Code-enforced lock</span>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+            <div class="info-item" style="flex:1 1 260px;">
+              <label class="info-label" for="fault-description">Fault Description (for live checklist + gate arming)</label>
+              <input id="fault-description" class="info-input" type="text" value="electronic solenoid drain fault on receiver">
+            </div>
+            <button type="button" class="btn btn-secondary" id="btn-arm-gates">Build Checklist &amp; Arm Gates</button>
+          </div>
+          <p class="card-meta-note" id="gates-live-status"></p>
+          <div class="stack-list" id="gates-list">
+            <div class="gate-row gate-row--active">
+              <div>
+                <h3 class="gate-row-title">Gate 1 — Isolate main disconnect &amp; 24 VDC breaker CB-7</h3>
+                <p class="gate-row-desc">Lock and tag both supplies before opening the drain assembly (Rev C, Page 12).</p>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-confirm-gate-live">Confirm Gate 1</button>
+            </div>
+            <div class="gate-row">
+              <div>
+                <h3 class="gate-row-title">Gate 2 — Depressurize receiver tank to 0 bar</h3>
+                <p class="gate-row-desc">Locked until Gate 1 is confirmed on the server.</p>
+              </div>
+              <span class="chip">Locked</span>
+            </div>
+            <div class="gate-row">
+              <div>
+                <h3 class="gate-row-title">Gate 3 — Verify zero energy at solenoid terminals</h3>
+                <p class="gate-row-desc">Locked until Gate 2 is confirmed on the server.</p>
+              </div>
+              <span class="chip">Locked</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Checklist Panel -->
+      <section class="panel" id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist" hidden>
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Procedure Checklist</h2>
+            <span class="chip chip--alert" id="checklist-status-chip">Locked behind Gate 1</span>
+          </div>
+          <p class="page-desc" id="checklist-status-desc">Checklist steps stay absent from the API payload until all three safety gates are confirmed. Each unlocked step carries a verified quote from <code>ax200_rev_c.json</code>.</p>
+          <div class="stack-list" id="checklist-steps-list"></div>
+        </div>
+      </section>
+
+      <!-- Supervisor Log Panel -->
+      <section class="panel" id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Supervisor Audit Log</h2>
+            <span class="chip" id="supervisor-job-count">Live SQLite Log</span>
+          </div>
+          <div class="log-table-wrap">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th scope="col">Job ID</th>
+                  <th scope="col">Model / Year</th>
+                  <th scope="col">Revision / State</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="supervisor-tbody">
+                <tr>
+                  <td>AX-4412-08</td>
+                  <td>AX-200 · 2022</td>
+                  <td>Rev C · Gate1Isolate</td>
+                  <td><span class="chip chip--alert">Gate Locked</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Two floating circular buttons bottom right with red count badges (Img 1) -->
+  <div class="fab-cluster" aria-label="Alerts and escalations">
+    <div class="fab-popover" id="fab-popover" role="region" aria-live="polite" hidden>
+      <div class="fab-popover-head">
+        <h3 class="fab-popover-title" id="fab-popover-title">Alerts</h3>
+        <button type="button" class="sticky-close" id="fab-popover-close" aria-label="Close panel">
+          <svg class="icon icon-sm" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <ul class="fab-popover-list" id="fab-popover-list"></ul>
+    </div>
+
+    <div class="fab-buttons">
+      <button type="button" class="fab-btn" id="btn-alerts" aria-label="Alerts, 3 active" aria-expanded="false">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span class="fab-badge" id="badge-alerts">3</span>
+      </button>
+
+      <button type="button" class="fab-btn" id="btn-escalations" aria-label="Escalations, 2 open" aria-expanded="false">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+          <path d="M12 9v4M12 17h.01"/>
+        </svg>
+        <span class="fab-badge" id="badge-escalations">2</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var jobId = null;
+      var currentGateText = "";
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+      var panels = Array.prototype.slice.call(document.querySelectorAll('[role="tabpanel"]'));
+
+      async function api(method, path, body, isFormData) {
+        var opts = { method: method };
+        if (body !== undefined && body !== null) {
+          if (isFormData) {
+            opts.body = body;
+          } else {
+            opts.headers = { "Content-Type": "application/json" };
+            opts.body = JSON.stringify(body);
+          }
+        }
+        var resp = await fetch(path, opts);
+        var txt = await resp.text();
+        var data = null;
+        try { data = JSON.parse(txt); } catch (_) {}
+        if (!resp.ok) {
+          var detail = data && data.detail ? (typeof data.detail === "string" ? data.detail : (data.detail.message || JSON.stringify(data.detail))) : txt;
+          throw new Error(detail || ("HTTP " + resp.status));
+        }
+        return data;
+      }
+
+      async function ensureJob() {
+        if (!jobId) {
+          var created = await api("POST", "/api/jobs");
+          jobId = created.job_id;
+        }
+        return jobId;
+      }
+
+      function activateTab(tab) {
+        tabs.forEach(function (t) {
+          var selected = t === tab;
+          t.setAttribute('aria-selected', selected ? 'true' : 'false');
+          t.tabIndex = selected ? 0 : -1;
+        });
+        panels.forEach(function (p) {
+          p.hidden = p.id !== tab.getAttribute('aria-controls');
+        });
+        if (tab.id === 'tab-log') {
+          loadSupervisorLog();
+        }
+      }
+
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener('click', function () {
+          activateTab(tab);
+        });
+        tab.addEventListener('keydown', function (e) {
+          var next = null;
+          if (e.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+          else if (e.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+          else if (e.key === 'Home') next = tabs[0];
+          else if (e.key === 'End') next = tabs[tabs.length - 1];
+          if (next) {
+            e.preventDefault();
+            activateTab(next);
+            next.focus();
+          }
+        });
+      });
+
+      var navItems = Array.prototype.slice.call(document.querySelectorAll('.nav-item'));
+      navItems.forEach(function (item) {
+        item.addEventListener('click', function () {
+          navItems.forEach(function (n) {
+            n.classList.remove('is-active');
+            n.removeAttribute('aria-current');
+          });
+          item.classList.add('is-active');
+          item.setAttribute('aria-current', 'page');
+          var target = item.getAttribute('data-nav');
+          if (target === 'New Job') {
+            jobId = null;
+            document.getElementById('details-status-note').textContent = 'Ready for new job — upload a nameplate photo or edit fields.';
+            activateTab(document.getElementById('tab-details'));
+          } else if (target === 'Active Jobs') {
+            activateTab(document.getElementById('tab-details'));
+          } else if (target === 'Safety Gates') {
+            activateTab(document.getElementById('tab-gates'));
+          } else if (target === 'Escalations') {
+            openPopover('escalations');
+          }
+        });
+      });
+
+      var sticky = document.getElementById('safety-sticky-note');
+      var dismissSticky = document.getElementById('dismiss-sticky');
+      var restoreSticky = document.getElementById('restore-sticky');
+
+      dismissSticky.addEventListener('click', function () {
+        sticky.hidden = true;
+        restoreSticky.hidden = false;
+        restoreSticky.focus();
+      });
+
+      restoreSticky.addEventListener('click', function () {
+        sticky.hidden = false;
+        restoreSticky.hidden = true;
+        dismissSticky.focus();
+      });
+
+      async function confirmMachineInfo() {
+        var note = document.getElementById('details-status-note');
+        var modelVal = document.getElementById('info-model').value.trim();
+        var serialVal = document.getElementById('info-serial').value.trim();
+        var yearRaw = document.getElementById('info-year').value.trim();
+        var yearNum = yearRaw === '' ? null : parseInt(yearRaw, 10);
+        if (Number.isNaN(yearNum)) yearNum = null;
+
+        note.textContent = 'Matching revision via backend rules…';
+        try {
+          var id = await ensureJob();
+          var res = await api('POST', '/api/jobs/' + id + '/confirm', {
+            model: modelVal || null,
+            serial: serialVal || null,
+            year: yearNum
+          });
+          document.getElementById('stat-year-serial').textContent = (yearNum || '—') + ' / ' + (serialVal || '—');
+          if (res.status === 'MATCH') {
+            document.getElementById('info-revision').value = 'Rev ' + res.revision;
+            document.getElementById('stat-revision').textContent = 'Rev ' + res.revision;
+            document.getElementById('stat-revision-meta').textContent = 'Matched ' + res.manual_id + ' · Approved';
+            note.textContent = 'Matched ' + res.manual_id + ' (Rev ' + res.revision + ').';
+            var gatesTab = document.getElementById('tab-gates');
+            activateTab(gatesTab);
+            gatesTab.focus();
+          } else {
+            document.getElementById('info-revision').value = res.status;
+            document.getElementById('stat-revision').textContent = res.status;
+            document.getElementById('stat-revision-meta').textContent = res.reason || 'Supervisor review required';
+            note.textContent = res.status + ': ' + (res.reason || 'requires review');
+          }
+        } catch (err) {
+          note.textContent = 'Confirm failed: ' + err.message;
+        }
+      }
+
+      document.getElementById('btn-to-gates').addEventListener('click', confirmMachineInfo);
+
+      var upload = document.getElementById('nameplate-upload');
+      var dropzone = document.getElementById('nameplate-dropzone');
+      upload.addEventListener('change', async function () {
+        var file = upload.files && upload.files[0];
+        if (!file) return;
+        var existing = dropzone.querySelector('img.preview-img');
+        if (existing) existing.remove();
+        var img = document.createElement('img');
+        img.className = 'preview-img';
+        img.alt = 'Uploaded machine nameplate photo';
+        img.src = URL.createObjectURL(file);
+        dropzone.appendChild(img);
+
+        var confEl = document.getElementById('nameplate-confidence');
+        var noteEl = document.getElementById('details-status-note');
+        confEl.textContent = 'Reading with Nexus vision…';
+        try {
+          var id = await ensureJob();
+          var fd = new FormData();
+          fd.append('file', file);
+          var out = await api('POST', '/api/jobs/' + id + '/nameplate', fd, true);
+          if (out.model) document.getElementById('info-model').value = out.model;
+          if (out.serial) document.getElementById('info-serial').value = out.serial;
+          if (out.year != null) document.getElementById('info-year').value = String(out.year);
+          confEl.textContent = out.confidence == null ? 'Read complete' : ('Confidence ' + Number(out.confidence).toFixed(2));
+          noteEl.textContent = 'Vision extraction complete. Verify fields then proceed to Gate 1.';
+        } catch (err) {
+          confEl.textContent = 'Vision extraction failed';
+          noteEl.textContent = 'Nameplate API error: ' + err.message;
+        }
+      });
+
+      function updateGateSummary(stateName) {
+        var valEl = document.getElementById('stat-gate-value');
+        var segs = document.querySelectorAll('#stat-gate-track .gate-segment');
+        segs.forEach(function (s) { s.classList.remove('is-done', 'is-current'); });
+        if (stateName === 'Gate1Isolate') {
+          valEl.textContent = 'Gate 1 of 3';
+          segs[0].classList.add('is-current');
+        } else if (stateName === 'Gate2Release') {
+          valEl.textContent = 'Gate 2 of 3';
+          segs[0].classList.add('is-done');
+          segs[1].classList.add('is-current');
+        } else if (stateName === 'VerifyZeroEnergy') {
+          valEl.textContent = 'Gate 3 of 3';
+          segs[0].classList.add('is-done');
+          segs[1].classList.add('is-done');
+          segs[2].classList.add('is-current');
+        } else if (stateName === 'StepsUnlocked' || stateName === 'Completed') {
+          valEl.textContent = stateName === 'Completed' ? 'Completed' : 'Unlocked';
+          segs[0].classList.add('is-done');
+          segs[1].classList.add('is-done');
+          segs[2].classList.add('is-done');
+        } else {
+          valEl.textContent = stateName || 'Locked';
+        }
+      }
+
+      async function refreshLiveState() {
+        if (!jobId) return;
+        var st = await api('GET', '/api/jobs/' + jobId + '/state');
+        updateGateSummary(st.state);
+        document.getElementById('gates-state-chip').textContent = st.state;
+
+        var gatesList = document.getElementById('gates-list');
+        var checklistList = document.getElementById('checklist-steps-list');
+        var checkChip = document.getElementById('checklist-status-chip');
+        var checkDesc = document.getElementById('checklist-status-desc');
+
+        if (st.gate) {
+          currentGateText = st.gate.text || '';
+          gatesList.textContent = '';
+          var row = document.createElement('div');
+          row.className = 'gate-row gate-row--active';
+          var info = document.createElement('div');
+          var h3 = document.createElement('h3');
+          h3.className = 'gate-row-title';
+          h3.textContent = st.gate.name + ' (Page ' + st.gate.page + ')';
+          var p = document.createElement('p');
+          p.className = 'gate-row-desc';
+          p.textContent = st.gate.text;
+          info.appendChild(h3);
+          info.appendChild(p);
+
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-primary';
+          btn.textContent = 'Confirm ' + st.state;
+          btn.addEventListener('click', async function () {
+            btn.disabled = true;
+            try {
+              await api('POST', '/api/jobs/' + jobId + '/gate', {
+                attestation: currentGateText.slice(0, 400)
+              });
+              await refreshLiveState();
+            } catch (err) {
+              document.getElementById('gates-live-status').textContent = 'Gate error: ' + err.message;
+              btn.disabled = false;
+            }
+          });
+          row.appendChild(info);
+          row.appendChild(btn);
+          gatesList.appendChild(row);
+        } else if (st.state === 'StepsUnlocked' || st.state === 'Completed') {
+          gatesList.textContent = '';
+          var doneRow = document.createElement('div');
+          doneRow.className = 'gate-row gate-row--active';
+          var doneTitle = document.createElement('h3');
+          doneTitle.className = 'gate-row-title';
+          doneTitle.textContent = 'All 3 safety gates confirmed — checklist unlocked';
+          var openBtn = document.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'btn btn-primary';
+          openBtn.textContent = 'View Checklist';
+          openBtn.addEventListener('click', function () {
+            activateTab(document.getElementById('tab-checklist'));
+          });
+          doneRow.appendChild(doneTitle);
+          doneRow.appendChild(openBtn);
+          gatesList.appendChild(doneRow);
+        }
+
+        checklistList.textContent = '';
+        if (st.steps && st.steps.length) {
+          checkChip.textContent = st.steps_completed + ' of ' + st.steps_total + ' confirmed';
+          checkChip.className = 'chip';
+          checkDesc.textContent = 'Only confirmed steps and the active step are released by the backend.';
+          st.steps.forEach(function (step, idx) {
+            var item = document.createElement('div');
+            item.className = 'gate-row' + (idx === st.steps.length - 1 && st.state === 'StepsUnlocked' ? ' gate-row--active' : '');
+            var box = document.createElement('div');
+            var title = document.createElement('h3');
+            title.className = 'gate-row-title';
+            title.textContent = 'Step ' + (idx + 1) + ' (Page ' + step.page + '): ' + step.text;
+            var quote = document.createElement('p');
+            quote.className = 'gate-row-desc';
+            quote.textContent = 'Quote: "' + step.quote + '"';
+            box.appendChild(title);
+            box.appendChild(quote);
+
+            if (idx === st.steps.length - 1 && st.state === 'StepsUnlocked') {
+              var audio = document.createElement('audio');
+              audio.controls = true;
+              audio.preload = 'none';
+              audio.src = '/api/jobs/' + jobId + '/audio/' + (idx + 1);
+              audio.style.marginTop = '8px';
+              box.appendChild(audio);
+            }
+            item.appendChild(box);
+
+            if (idx === st.steps.length - 1 && st.state === 'StepsUnlocked') {
+              var stepBtn = document.createElement('button');
+              stepBtn.type = 'button';
+              stepBtn.className = 'btn btn-primary';
+              stepBtn.textContent = 'Confirm Step ' + (idx + 1);
+              stepBtn.addEventListener('click', async function () {
+                stepBtn.disabled = true;
+                await api('POST', '/api/jobs/' + jobId + '/step');
+                await refreshLiveState();
+              });
+              item.appendChild(stepBtn);
+            } else {
+              var doneChip = document.createElement('span');
+              doneChip.className = 'chip';
+              doneChip.textContent = 'Confirmed';
+              item.appendChild(doneChip);
+            }
+            checklistList.appendChild(item);
+          });
+        } else {
+          checkChip.textContent = 'Locked behind ' + st.state;
+          checkChip.className = 'chip chip--alert';
+        }
+      }
+
+      document.getElementById('btn-arm-gates').addEventListener('click', async function () {
+        var statusEl = document.getElementById('gates-live-status');
+        var faultText = document.getElementById('fault-description').value.trim();
+        if (!faultText) {
+          statusEl.textContent = 'Enter a fault description first.';
+          return;
+        }
+        statusEl.textContent = 'Building verified checklist and arming gates…';
+        try {
+          var id = await ensureJob();
+          var modelVal = document.getElementById('info-model').value.trim();
+          var serialVal = document.getElementById('info-serial').value.trim();
+          var yearNum = parseInt(document.getElementById('info-year').value.trim(), 10) || null;
+          await api('POST', '/api/jobs/' + id + '/confirm', {
+            model: modelVal || null,
+            serial: serialVal || null,
+            year: yearNum
+          });
+          var fd = new FormData();
+          fd.append('text', faultText);
+          var res = await api('POST', '/api/jobs/' + id + '/fault', fd, true);
+          statusEl.textContent = 'Checklist ready (' + res.checklist_count + ' steps). Gate state: ' + res.state;
+          await refreshLiveState();
+        } catch (err) {
+          statusEl.textContent = 'Could not arm gates: ' + err.message;
+        }
+      });
+
+      var staticGateBtn = document.getElementById('btn-confirm-gate-live');
+      if (staticGateBtn) {
+        staticGateBtn.addEventListener('click', function () {
+          document.getElementById('btn-arm-gates').click();
+        });
+      }
+
+      async function loadSupervisorLog() {
+        try {
+          var res = await api('GET', '/api/supervisor');
+          var jobs = res.jobs || [];
+          var tbody = document.getElementById('supervisor-tbody');
+          var escTotal = 0;
+          if (jobs.length > 0) {
+            tbody.textContent = '';
+            document.getElementById('supervisor-job-count').textContent = jobs.length + ' logged jobs';
+            jobs.slice(0, 12).forEach(function (j) {
+              escTotal += (j.escalations || 0);
+              var tr = document.createElement('tr');
+              var tdId = document.createElement('td');
+              tdId.textContent = j.job_id || '-';
+              var tdModel = document.createElement('td');
+              tdModel.textContent = (j.model || '—') + ' · ' + (j.build_year == null ? '—' : j.build_year);
+              var tdRev = document.createElement('td');
+              tdRev.textContent = (j.revision ? ('Rev ' + j.revision) : '—') + ' · ' + (j.state || 'Locked');
+              var tdStatus = document.createElement('td');
+              var chip = document.createElement('span');
+              chip.className = (j.escalations > 0 || j.status === 'escalated') ? 'chip chip--alert' : 'chip';
+              chip.textContent = j.status || 'open';
+              tdStatus.appendChild(chip);
+              tr.appendChild(tdId);
+              tr.appendChild(tdModel);
+              tr.appendChild(tdRev);
+              tr.appendChild(tdStatus);
+              tbody.appendChild(tr);
+            });
+            if (escTotal > 0) {
+              document.getElementById('badge-escalations').textContent = String(escTotal);
+            }
+          }
+        } catch (_) {}
+      }
+
+      loadSupervisorLog();
+
+      var popover = document.getElementById('fab-popover');
+      var popoverTitle = document.getElementById('fab-popover-title');
+      var popoverList = document.getElementById('fab-popover-list');
+      var btnAlerts = document.getElementById('btn-alerts');
+      var btnEsc = document.getElementById('btn-escalations');
+      var activeKind = null;
+
+      var dataMap = {
+        alerts: {
+          title: 'Active Alerts (3)',
+          items: [
+            { tag: 'Gate 1 Pending', text: 'Breaker CB-7 (24 VDC) requires separate lockout before drain removal.' },
+            { tag: 'Rev A Blocked', text: 'Superseded Rev A manual excluded by revision governance rules.' },
+            { tag: 'Zero-Energy Check', text: 'Receiver tank pressure gauge must read 0 bar prior to Gate 3.' }
+          ]
+        },
+        escalations: {
+          title: 'Open Escalations',
+          items: [
+            { tag: 'Missing Year', text: 'Unit #AX-3910: nameplate build year unreadable — supervisor review.' },
+            { tag: 'Ambiguous 2021', text: 'Unit #AX-2021-X: serial obscured on 2021 boundary compressor.' }
+          ]
+        }
+      };
+
+      function openPopover(kind) {
+        if (activeKind === kind && !popover.hidden) {
+          closePopover();
+          return;
+        }
+        activeKind = kind;
+        var entry = dataMap[kind];
+        popoverTitle.textContent = entry.title;
+        popoverList.textContent = '';
+        entry.items.forEach(function (item) {
+          var li = document.createElement('li');
+          li.className = 'fab-popover-item';
+          var chip = document.createElement('span');
+          chip.className = 'chip chip--alert';
+          chip.textContent = item.tag;
+          var txt = document.createElement('span');
+          txt.textContent = item.text;
+          li.appendChild(chip);
+          li.appendChild(txt);
+          popoverList.appendChild(li);
+        });
+        btnAlerts.setAttribute('aria-expanded', kind === 'alerts' ? 'true' : 'false');
+        btnEsc.setAttribute('aria-expanded', kind === 'escalations' ? 'true' : 'false');
+        popover.hidden = false;
+      }
+
+      function closePopover() {
+        popover.hidden = true;
+        btnAlerts.setAttribute('aria-expanded', 'false');
+        btnEsc.setAttribute('aria-expanded', 'false');
+        activeKind = null;
+      }
+
+      btnAlerts.addEventListener('click', function () { openPopover('alerts'); });
+      btnEsc.addEventListener('click', function () { openPopover('escalations'); });
+      document.getElementById('fab-popover-close').addEventListener('click', closePopover);
+      document.getElementById('help-toggle').addEventListener('click', function () {
+        openPopover('alerts');
+      });
+    })();
+  </script>
+</body>
+</html>
