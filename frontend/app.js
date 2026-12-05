@@ -96,9 +96,24 @@ document.getElementById("nameplate-file").addEventListener("change", async (e) =
       state.jobId = job.job_id;
     }
     setStatus("screen-nameplate", "Sending nameplate to vision model (10–20s)…", "pending");
-    const fd = new FormData();
-    fd.append("file", file);
-    const result = await api("POST", `/api/jobs/${state.jobId}/nameplate`, fd, true);
+    const buildForm = () => {
+      const fd = new FormData();
+      fd.append("file", file);
+      return fd;
+    };
+    let result;
+    try {
+      result = await api("POST", `/api/jobs/${state.jobId}/nameplate`, buildForm(), true);
+    } catch (err) {
+      if (err && err.status === 404) {
+        // Server restarted or redeployed since this tab opened; create a fresh job and retry once.
+        const job = await api("POST", "/api/jobs");
+        state.jobId = job.job_id;
+        result = await api("POST", `/api/jobs/${state.jobId}/nameplate`, buildForm(), true);
+      } else {
+        throw err;
+      }
+    }
     document.getElementById("confirm-model").value = result.model || "";
     document.getElementById("confirm-serial").value = result.serial || "";
     document.getElementById("confirm-year").value = result.year == null ? "" : String(result.year);
@@ -108,6 +123,8 @@ document.getElementById("nameplate-file").addEventListener("change", async (e) =
     show("screen-confirm");
   } catch (err) {
     setStatus("screen-nameplate", "Nameplate failed: " + errText(err), "error");
+  } finally {
+    e.target.value = "";
   }
 });
 
