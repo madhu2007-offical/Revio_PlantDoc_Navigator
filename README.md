@@ -1,13 +1,20 @@
+<table align="center">
+  <tr>
+    <td align="center" valign="middle" width="190">
+      <img src="https://github.com/user-attachments/assets/a5bc9655-7117-4c8c-be81-f20d43e4673d" alt="PlantDoc Navigator logo" width="170">
+    </td>
+    <td align="left" valign="middle">
+      <h1>PlantDoc Navigator</h1>
+      <h3>Right manual. Right revision. No skipped safety step.</h3>
+      <p>
+        A multimodal maintenance assistant built exclusively on the <b>Nexus AI Platform</b>.<br>
+        The model proposes. <b>Code decides.</b>
+      </p>
+    </td>
+  </tr>
+</table>
+
 <div align="center">
-
-<img src="https://github.com/user-attachments/assets/a5bc9655-7117-4c8c-be81-f20d43e4673d" alt="PlantDoc Navigator logo" width="150">
-
-# PlantDoc Navigator
-
-### Right manual. Right revision. No skipped safety step.
-
-A multimodal maintenance assistant built exclusively on the **Nexus AI Platform**.<br>
-The model proposes. **Code decides.**
 
 <br>
 
