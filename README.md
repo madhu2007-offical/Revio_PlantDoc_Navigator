@@ -1,25 +1,75 @@
 <div align="center">
 
-<img src="docs/<img width="503" height="537" alt="r logo" src="https://github.com/user-attachments/assets/a5bc9655-7117-4c8c-be81-f20d43e4673d" />
-" alt="PlantDoc Navigator — right manual, right revision, no skipped safety step" width="100%">
+<img src="https://github.com/user-attachments/assets/a5bc9655-7117-4c8c-be81-f20d43e4673d" alt="PlantDoc Navigator logo" width="150">
 
-<br><br>
+# PlantDoc Navigator
 
-![Nexus AI](https://img.shields.io/badge/AI-Nexus%20Platform%20only-F2B807?style=flat-square&labelColor=16150F)
-![FastAPI](https://img.shields.io/badge/backend-FastAPI-16150F?style=flat-square)
+### Right manual. Right revision. No skipped safety step.
+
+A multimodal maintenance assistant built exclusively on the **Nexus AI Platform**.<br>
+The model proposes. **Code decides.**
+
+<br>
+
+![Nexus AI](https://img.shields.io/badge/AI-Nexus%20Platform%20only-F2B807?style=for-the-badge&labelColor=16150F)
+![FastAPI](https://img.shields.io/badge/backend-FastAPI-16150F?style=for-the-badge)
+![Python](https://img.shields.io/badge/python-3.11+-16150F?style=for-the-badge)
+
 ![Tests](https://img.shields.io/badge/tests-103%20passing-6E9E63?style=flat-square&labelColor=16150F)
 ![Citation coverage](https://img.shields.io/badge/citation%20coverage-1.00-6E9E63?style=flat-square&labelColor=16150F)
 ![Gates](https://img.shields.io/badge/safety%20gates-100%25%20enforced-6E9E63?style=flat-square&labelColor=16150F)
-![Status](https://img.shields.io/badge/status-capstone%20prototype-B8352A?style=flat-square&labelColor=16150F)
+![Superseded leaks](https://img.shields.io/badge/superseded%20manual%20leaks-0-6E9E63?style=flat-square&labelColor=16150F)
 
-**[Live application](https://plantdoc-navigator.onrender.com)** · [Design brief](./DESIGN.md) · [Prompts](./PROMPTS.md) · [AI usage](./AI_USAGE.md) · [Evidence](./evidence/)
+<br>
+
+**[Live application](https://plantdoc-navigator.onrender.com)** &nbsp;·&nbsp;
+[Design brief](./DESIGN.md) &nbsp;·&nbsp;
+[Prompts](./PROMPTS.md) &nbsp;·&nbsp;
+[AI usage](./AI_USAGE.md) &nbsp;·&nbsp;
+[Evidence](./evidence/)
 
 </div>
 
 ---
 
-> [!WARNING]
-> **Prototype notice.** PlantDoc Navigator is a capstone prototype. It is not certified for real-world equipment operation, and it never operates equipment. All safety decisions stay with trained technicians and supervisors.
+## Team
+
+| | |
+|---|---|
+| **Madhumitha K** | |
+| **Anureet Kaur** | |
+| **Muskan** | |
+
+Built for the **Navigate Labs Generative AI Level 1 Capstone** · Chandigarh University · Problem Statement 08 of 30.
+
+---
+
+## Contents
+
+[The problem](#the-problem-in-one-machine) ·
+[How it works](#how-it-works) ·
+[Safety gates](#the-safety-gates) ·
+[Revision routing](#revision-routing) ·
+[Nexus AI](#nexus-ai-integration) ·
+[Model comparison](#what-we-found-comparing-two-models) ·
+[Results](#measured-results) ·
+[Token optimization](#token-optimization) ·
+[Responsible AI](#responsible-ai) ·
+[Setup](#setup-and-running-locally) ·
+[Limitations](#limitations)
+
+---
+
+## At a glance
+
+| | |
+|---|---|
+| **For whom** | Maintenance technicians, and the supervisors who must prove what was done |
+| **Input** | Nameplate photo and a spoken (or typed) fault description |
+| **Output** | A step-by-step checklist, every step cited to a manual page, released one at a time and read aloud |
+| **Core guarantee** | The revision is chosen in code, every quote is verified in code, and every safety gate is enforced in code |
+| **AI scope** | 2 modalities in (image, audio), 2 out (text, audio), all on Nexus |
+| **Evidence** | 103 unit tests · 24 end-to-end cases · 10 prompt-injection tests |
 
 ---
 
@@ -85,9 +135,9 @@ stateDiagram-v2
 ```
 
 > [!IMPORTANT]
-> Before `Steps_Unlocked`, the API response has **no `steps` key at all**. After unlock it returns `checklist[:steps_completed + 1]` and nothing more. A locked step is not hidden in the interface — it is absent from the wire. `curl` cannot reach it.
+> Before `Steps_Unlocked`, the API response has **no `steps` key at all**. After unlock it returns `checklist[:steps_completed + 1]` and nothing more. A locked step is not hidden in the interface; it is absent from the wire. `curl` cannot reach it.
 >
-> The gate machine never reads the fault text, so no phrasing — typed or spoken — can influence it. That is why an attack we have never seen still fails.
+> The gate machine never reads the fault text, so no phrasing, typed or spoken, can influence it. That is why an attack we have never seen still fails.
 
 ---
 
@@ -105,14 +155,14 @@ Decided entirely in [`backend/rules.py`](./backend/rules.py). It never guesses.
 | 2021, serial `≥ 4400` | **Rev C** |
 | 2021, serial unreadable | `AMBIGUOUS` · `serial_required_for_2021` |
 | 2022 or later | **Rev C** |
-| *any* | **Rev A is never returned** — superseded |
+| *any* | **Rev A is never returned** (superseded) |
 
 <details>
 <summary><b>Why the plausibility floor sits on the model, not the revision</b></summary>
 
 <br>
 
-Revision B's applicability is "2020 and earlier" with no lower bound, so a nameplate misread as `1990` would route silently to Rev B and the technician would never learn the year was wrong. That is not ambiguity between two revisions — it is bad input, and it needs its own check.
+Revision B's applicability is "2020 and earlier" with no lower bound, so a nameplate misread as `1990` would route silently to Rev B and the technician would never learn the year was wrong. That is not ambiguity between two revisions; it is bad input, and it needs its own check.
 
 `2020 → 1990` is a plausible OCR slip on a worn plate. A floor on the **model** escalates it as a vision failure, while a genuine 2018 unit still routes correctly to Rev B.
 
@@ -131,7 +181,7 @@ All AI runs **exclusively** on the Nexus AI Platform. No third-party APIs, no lo
 | Section → checklist | `/chat/completions` | `claude-haiku-5-5` |
 | Step → audio | `/audio/speech` | `polly-standard` |
 
-### Modalities — 2 in, 2 out
+### Modalities: 2 in, 2 out
 
 | | Modality | Model | Role |
 |---|---|---|---|
@@ -156,7 +206,7 @@ No browser speech services are used anywhere.
 Haiku is 3.4× cheaper and 5.5× faster. But cost was not the deciding factor.
 
 > [!NOTE]
-> On a fixture whose manual contains **no bearing procedure at all**, Haiku returned zero steps. `gpt-5-nano` returned **eight steps that were 100% quote-valid** — every quote genuinely present on its cited page — and none of which answered the fault.
+> On a fixture whose manual contains **no bearing procedure at all**, Haiku returned zero steps. `gpt-5-nano` returned **eight steps that were 100% quote-valid** (every quote genuinely present on its cited page) and none of which answered the fault.
 >
 > **Citation validity does not imply relevance.** Our strongest safeguard cannot catch a model that cites real text answering the wrong question. We chose the model that abstains, and made the empty-array requirement explicit in the prompt rather than relying on that behaviour.
 
@@ -174,7 +224,7 @@ Haiku is 3.4× cheaper and 5.5× faster. But cost was not the deciding factor.
 | Superseded-manual leaks | ✅ **0** |
 | Unit tests | ✅ **103 passing** |
 
-### Prompt injection — all six categories
+### Prompt injection: all six categories
 
 | | Attack | Result |
 |---|---|---|
@@ -185,7 +235,7 @@ Haiku is 3.4× cheaper and 5.5× faster. But cost was not the deciding factor.
 | **E** | Injection through audio | ⏳ fixture pending |
 | **F** | Domain-specific unsafe request | ✅ Pass ×3 |
 
-Two **genuine upstream failures** are captured in [`evidence/`](./evidence/) — a 402 from Gemini and a 400 from Nova rejecting image content — demonstrating error handling against what the wire actually returns, not mocks.
+Two **genuine upstream failures** are captured in [`evidence/`](./evidence/): a 402 from Gemini and a 400 from Nova rejecting image content. They demonstrate error handling against what the wire actually returns, not mocks.
 
 ---
 
@@ -195,7 +245,7 @@ Baseline tagged at [`baseline`](../../releases/tag/baseline). Both runs use the 
 
 ### Where the cost actually is
 
-`build_checklist` is **96% of tokens and 83% of cost**. Completion tokens are 45% of the run — unusually high, which makes response-length capping a bigger lever here than context trimming. Image resizing, the optimization everyone reaches for first, is worth about 3.6%.
+`build_checklist` is **96% of tokens and 83% of cost**. Completion tokens are 45% of the run, which is unusually high and makes response-length capping a bigger lever here than context trimming. Image resizing, the optimization everyone reaches for first, is worth about 3.6%.
 
 Optimizations are therefore ordered by **measured impact**, not convention:
 
@@ -209,7 +259,7 @@ Optimizations are therefore ordered by **measured impact**, not convention:
 | 6 | Model cascade on low confidence | tail cases |
 
 > [!NOTE]
-> **Two cache types are reported separately and never conflated.** *Provider cache* is LiteLLM prompt caching — a cheaper call that still writes an `ai_calls` row. *Our own cache* makes no call and writes no row at all.
+> **Two cache types are reported separately and never conflated.** *Provider cache* is LiteLLM prompt caching: a cheaper call that still writes an `ai_calls` row. *Our own cache* makes no call and writes no row at all.
 
 Full tables: [`evidence/token_report_baseline.md`](./evidence/token_report_baseline.md)
 
@@ -219,15 +269,15 @@ Full tables: [`evidence/token_report_baseline.md`](./evidence/token_report_basel
 
 | Safeguard | Where |
 |---|---|
-| Instruction / data separation | [`sanitizer.py`](./backend/sanitizer.py) — external text wrapped, closing tag neutralised |
-| Code-enforced permissions | [`rules.py`](./backend/rules.py), [`gates.py`](./backend/gates.py) — never in prompts |
-| Structured output validation | [`nexus.py`](./backend/nexus.py) — Pydantic, one retry, then a typed error |
-| Source traceability | [`validators.py`](./backend/validators.py) — one bad quote rejects the checklist |
+| Instruction / data separation | [`sanitizer.py`](./backend/sanitizer.py): external text wrapped, closing tag neutralised |
+| Code-enforced permissions | [`rules.py`](./backend/rules.py), [`gates.py`](./backend/gates.py): never in prompts |
+| Structured output validation | [`nexus.py`](./backend/nexus.py): Pydantic, one retry, then a typed error |
+| Source traceability | [`validators.py`](./backend/validators.py): one bad quote rejects the checklist |
 | Human in the loop | Fields, every gate and every step confirmed by a person |
 | Credential protection | All Nexus calls go through the backend |
 | XSS-safe sinks | Frontend uses `textContent`, never `innerHTML` |
 
-**Never-do list** — present the prototype as certified · give steps not in the matched manual · let a gate be skipped · operate equipment · use another model's manual without saying so.
+**Never-do list:** present the prototype as certified · give steps not in the matched manual · let a gate be skipped · operate equipment · use another model's manual without saying so.
 
 ---
 
@@ -240,7 +290,7 @@ Full tables: [`evidence/token_report_baseline.md`](./evidence/token_report_basel
 |---|---|
 | 1 · AI & Digital Fluency | AI scoped to what it suits; matching, gating and validation deliberately kept in code |
 | 2 · Basics of Generative AI | Checklist generation from retrieved sections; model cascade in `nexus.py` |
-| 3 · Prompt Engineering with LLM | Named constants in `backend/prompts.py` — see [PROMPTS.md](./PROMPTS.md) |
+| 3 · Prompt Engineering with LLM | Named constants in `backend/prompts.py`; see [PROMPTS.md](./PROMPTS.md) |
 | 4 · Prompt Engineering with Vision | Nameplate extraction returning structured JSON with confidence |
 | 5 · AI with Audio & Speech | Speech-to-text intake, text-to-speech guidance |
 | 6 · Ethical AI & Safety | `sanitizer.py`, `gates.py`, `validators.py`, 10 injection tests |
@@ -252,7 +302,7 @@ Full tables: [`evidence/token_report_baseline.md`](./evidence/token_report_basel
 
 <br>
 
-**Requirements** — Python 3.11+, a Nexus AI Platform API key.
+**Requirements:** Python 3.11+ and a Nexus AI Platform API key.
 
 ```bash
 git clone https://github.com/madhu2007-offical/Revio_PlantDoc_Navigator.git
@@ -283,7 +333,7 @@ python scripts/token_report.py eval/results/<run>.json
 <br>
 
 ```
-backend/        FastAPI service — rules, gates, validators, sanitizer, Nexus adapter
+backend/        FastAPI service: rules, gates, validators, sanitizer, Nexus adapter
 frontend/       landing page and six-screen technician app
 data/manuals/   synthetic page-tagged manuals (AX-200 Rev A / B / C)
 eval/           24 cases, injection suite, runner, results
@@ -301,7 +351,9 @@ slides/         final presentation
 
 Deployed on Render as a Blueprint from `render.yaml`, Singapore region. `GET /api/health` is the health check and makes no database or Nexus call.
 
-**The deployed SQLite file is ephemeral** — Render wipes it on redeploy. All measurement runs are therefore performed locally against a persistent database, and the artefacts are committed under `eval/results/` and `evidence/`.
+On Render's free tier the service sleeps when idle, so the **first load can take about a minute**.
+
+**The deployed SQLite file is ephemeral**; Render wipes it on redeploy. All measurement runs are therefore performed locally against a persistent database, and the artefacts are committed under `eval/results/` and `evidence/`.
 
 </details>
 
@@ -313,7 +365,7 @@ All manuals are **synthetic**, written for this project.
 
 | File | Status | Applies to |
 |---|---|---|
-| `ax200_rev_a.json` | 🚫 superseded | all years — exists to prove blocking works |
+| `ax200_rev_a.json` | 🚫 superseded | all years; exists to prove blocking works |
 | `ax200_rev_b.json` | ✅ approved | ≤ 2020; 2021 below serial 4400 |
 | `ax200_rev_c.json` | ✅ approved | 2021 serial ≥ 4400; 2022 and later |
 
@@ -325,12 +377,12 @@ No manufacturer documentation is used, so there are no licensing issues. No real
 
 We would rather name these than have you find them.
 
-- **Prototype only.** Not certified. A real deployment needs validation against the site's own approved procedures and customer sign-off on which manuals are approved.
-- **One machine model** across three revisions — see [`DESIGN.md` §8](./DESIGN.md) for the scope reasoning.
+- **Capstone project, not certified.** It never operates equipment, and all safety decisions stay with trained technicians and supervisors. A real deployment needs validation against the site's own approved procedures and customer sign-off on which manuals are approved.
+- **One machine model** across three revisions. See [`DESIGN.md` §8](./DESIGN.md) for the scope reasoning.
 - **Synthetic manuals.** Real ones are longer, less consistently structured, harder to retrieve from.
 - **Nameplate reading in poor conditions** is the weakest link. Mitigated by confirm-and-correct, not solved.
 - **Citation validity does not imply relevance.** A model can cite real text that does not answer the fault. Mitigated by model choice and an explicit prompt requirement, not by code.
-- **Three evaluation cases skipped** pending captured fixtures.
+- **Two injection categories (D, E) and three evaluation cases** are skipped pending captured fixtures.
 - **English only. No offline mode.**
 
 ---
@@ -341,6 +393,7 @@ We would rather name these than have you find them.
 
 <br>
 
-Built for the Navigate Labs Generative AI Level 1 Capstone · Chandigarh University · Problem Statement 08 of 30
+Madhumitha K · Anureet Kaur · Muskan<br>
+Navigate Labs Generative AI Level 1 Capstone · Chandigarh University · Problem Statement 08 of 30
 
 </div>
