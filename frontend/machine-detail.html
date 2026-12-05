@@ -1694,7 +1694,20 @@
           var id = await ensureJob();
           var fd = new FormData();
           fd.append('file', file);
-          var out = await api('POST', '/api/jobs/' + id + '/nameplate', fd, true);
+          var out;
+          try {
+            out = await api('POST', '/api/jobs/' + id + '/nameplate', fd, true);
+          } catch (innerErr) {
+            if (String(innerErr.message || '').indexOf('job not found') !== -1) {
+              jobId = null;
+              id = await ensureJob();
+              var fdRetry = new FormData();
+              fdRetry.append('file', file);
+              out = await api('POST', '/api/jobs/' + id + '/nameplate', fdRetry, true);
+            } else {
+              throw innerErr;
+            }
+          }
           if (out.model) document.getElementById('info-model').value = out.model;
           if (out.serial) document.getElementById('info-serial').value = out.serial;
           if (out.year != null) document.getElementById('info-year').value = String(out.year);
