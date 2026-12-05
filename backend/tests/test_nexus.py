@@ -430,7 +430,11 @@ def test_nameplate_cascade_escalates_on_low_confidence(conn):
         return Response(200, json=_chat_body(payload))
 
     client = _make_client(conn, handler)
-    r = client.extract_nameplate(b"\x89PNG\r\n\x1a\nfake")
+    r = client.extract_nameplate(
+        b"\x89PNG\r\n\x1a\nfake",
+        model="claude-haiku-5-5",
+        escalation_model="gpt-6-luna",
+    )
     assert r.confidence == pytest.approx(0.95)  # escalation model won
     assert seen_models == ["claude-haiku-5-5", "gpt-6-luna"]
     assert len(_ai_rows(conn)) == 2  # both calls recorded

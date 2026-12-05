@@ -33,8 +33,8 @@ MAX_NAMEPLATE_EDGE = 1024
 # operators can swap models without a code change — the comparison in
 # scripts/compare_models.py showed non-trivial quality/speed/cost trade-offs
 # between claude-haiku-5-5 and gpt-5-nano that we want to keep configurable.
-DEFAULT_NAMEPLATE_MODEL = "claude-haiku-5-5"
-DEFAULT_CHECKLIST_MODEL = "claude-haiku-5-5"
+DEFAULT_NAMEPLATE_MODEL = "gemma-4-e2b"
+DEFAULT_CHECKLIST_MODEL = "nova-micro"
 DEFAULT_TRANSCRIBE_MODEL = "whisper-1"
 DEFAULT_TTS_MODEL = "polly-standard"
 DEFAULT_TTS_VOICE = "Joanna"
@@ -43,7 +43,7 @@ DEFAULT_TTS_VOICE = "Joanna"
 # this threshold, extract_nameplate automatically re-reads with the escalation
 # model. Both calls land in ai_calls so the cost of the escalation is visible.
 NAMEPLATE_CONFIDENCE_THRESHOLD = 0.75
-NAMEPLATE_ESCALATION_MODEL = "gpt-6-luna"
+NAMEPLATE_ESCALATION_MODEL: Optional[str] = None
 
 
 def _env_or(name: str, fallback: str) -> str:
