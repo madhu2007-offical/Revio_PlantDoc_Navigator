@@ -383,13 +383,25 @@ class NexusClient:
                 ],
             },
         ]
-        result = self._chat_with_schema(
-            messages=messages,
-            model=model,
-            purpose="extract_nameplate",
-            schema=NameplateResult,
-            job_id=job_id,
-        )
+        try:
+            result = self._chat_with_schema(
+                messages=messages,
+                model=model,
+                purpose="extract_nameplate",
+                schema=NameplateResult,
+                job_id=job_id,
+            )
+        except NexusHTTPError as e:
+            if e.status_code in (401, 402) and model != DEFAULT_NAMEPLATE_MODEL:
+                result = self._chat_with_schema(
+                    messages=messages,
+                    model=DEFAULT_NAMEPLATE_MODEL,
+                    purpose="extract_nameplate",
+                    schema=NameplateResult,
+                    job_id=job_id,
+                )
+            else:
+                raise
         assert isinstance(result, NameplateResult)
         # Model cascade: if the primary model returned low confidence, re-read
         # with the escalation model. Both HTTP calls log their own ai_calls
@@ -463,14 +475,27 @@ class NexusClient:
             {"role": "system", "content": prompts.CHECKLIST_GENERATION},
             {"role": "user", "content": user_content},
         ]
-        result = self._chat_with_schema(
-            messages=messages,
-            model=model,
-            purpose="build_checklist",
-            schema=ChecklistResult,
-            job_id=job_id,
-            max_tokens=max_tokens,
-        )
+        try:
+            result = self._chat_with_schema(
+                messages=messages,
+                model=model,
+                purpose="build_checklist",
+                schema=ChecklistResult,
+                job_id=job_id,
+                max_tokens=max_tokens,
+            )
+        except NexusHTTPError as e:
+            if e.status_code in (401, 402) and model != DEFAULT_CHECKLIST_MODEL:
+                result = self._chat_with_schema(
+                    messages=messages,
+                    model=DEFAULT_CHECKLIST_MODEL,
+                    purpose="build_checklist",
+                    schema=ChecklistResult,
+                    job_id=job_id,
+                    max_tokens=max_tokens,
+                )
+            else:
+                raise
         assert isinstance(result, ChecklistResult)
         if full_key is not None:
             _CHECKLIST_CACHE[full_key] = result
